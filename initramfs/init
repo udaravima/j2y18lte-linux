@@ -1,0 +1,54 @@
+#!/bin/sh
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts /run /tmp
+mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /run
+mount -t tmpfs tmpfs /tmp
+mount -t configfs configfs /sys/kernel/config 2>/dev/null
+
+exec >/dev/tty0 2>&1 </dev/tty0 || true
+echo ""
+echo "============================================"
+echo "  Linux $(uname -r) ($(uname -m))"
+echo "  Samsung SM-J250Y (j2y18lte) LIVE!"
+echo "============================================"
+cat /proc/meminfo | head -n 3
+ls /dev/mmcblk* 2>/dev/null || echo "No mmcblk yet"
+
+# Wait up to 5s for UDC
+i=0
+while [ $i -lt 10 ]; do
+    UDC=$(ls /sys/class/udc 2>/dev/null | head -n 1)
+    [ -n "$UDC" ] && break
+    sleep 0.5
+    i=$((i + 1))
+done
+echo "UDC: ${UDC:-NONE}"
+
+if [ -n "$UDC" ]; then
+    G=/sys/kernel/config/usb_gadget/g1
+    mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/rndis.usb0"
+    echo 0x18d1 > "$G/idVendor"
+    echo 0xd001 > "$G/idProduct"
+    echo "Samsung-J2Y" > "$G/strings/0x409/manufacturer"
+    echo "J2Y Linux 7.1.3" > "$G/strings/0x409/product"
+    echo "j2y18lte" > "$G/strings/0x409/serialnumber"
+    echo "RNDIS" > "$G/configs/c.1/strings/0x409/configuration"
+    ln -s "$G/functions/rndis.usb0" "$G/configs/c.1/"
+    echo "$UDC" > "$G/UDC"
+    sleep 1
+    ip link set usb0 up 2>/dev/null || ifconfig usb0 up 2>/dev/null
+    ip addr add 172.16.42.1/24 dev usb0 2>/dev/null || ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up
+    echo "USB RNDIS UP: 172.16.42.1 (nc shell on port 2323)"
+    (while true; do nc -l -p 2323 -e /bin/sh; done) &
+fi
+
+# Keep alive interactive shell
+while true; do
+    /bin/sh
+    sleep 1
+done
