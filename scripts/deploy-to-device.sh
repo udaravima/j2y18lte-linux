@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Deploy kernel, DTB, modules, UCM2 audio, and OpenRC/pmOS configs for SM-J250Y (j2y18lte).
+#
+# Usage:
+#   # Update a live postmarketOS phone over SSH (Wi-Fi or USB):
+#   ./scripts/deploy-to-device.sh --ssh user@192.168.11.230
+#
+#   # Populate a freshly mounted rootfs + boot partition (e.g. during initial install):
+#   ./scripts/deploy-to-device.sh --root /mnt/root --boot /mnt/root/boot --firmware-dir ../backup/firmware-system
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$(cd "$REPO/.." && pwd)"
+KOUT="${KOUT:-$ROOT/linux-msm89x7-out}"
+MODOUT="${MODOUT:-$ROOT/modules-out}"
+FWDIR=""
+SSH_TARGET=""
+TARGET_ROOT=""
+TARGET_BOOT=""
+REBOOT=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --ssh) SSH_TARGET="$2"; shift 2 ;;
+        --root) TARGET_ROOT="$2"; shift 2 ;;
+        --boot) TARGET_BOOT="$2"; shift 2 ;;
+        --firmware-dir) FWDIR="$2"; shift 2 ;;
+        --reboot) REBOOT=1; shift ;;
+        *) echo "Unknown arg: $1" >&2; exit 1 ;;
+    esac
+done
+
+IMAGE="$KOUT/arch/arm64/boot/Image.gz"
+DTB="$KOUT/arch/arm64/boot/dts/qcom/msm8917-samsung-j2y18lte.dtb"
+[ -f "$IMAGE" ] || { echo "Missing $IMAGE — build kernel first." >&2; exit 1; }
+[ -f "$DTB" ] || { echo "Missing $DTB — build DTB first." >&2; exit 1; }
+
+if [ -n "$SSH_TARGET" ]; then
+    SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    echo "[1/3] Uploading Image.gz, DTB, and pmOS/UCM2 configs to $SSH_TARGET..."
+    scp -q $SSH_OPTS "$IMAGE" "$SSH_TARGET:/tmp/j2y-vmlinuz"
+    scp -q $SSH_OPTS "$DTB" "$SSH_TARGET:/tmp/j2y.dtb"
+    tar -C "$REPO/pmos" -cf - \
+        extlinux.conf j2y-remoteproc 90-j2y-backlight.rules 05-j2y-firmware.start ucm2 \
+        | ssh $SSH_OPTS "$SSH_TARGET" 'cat > /tmp/j2y-pmos.tar'
+
+    echo "[2/3] Installing onto /boot and / (requires sudo password on device)..."
+    ssh -t $SSH_OPTS "$SSH_TARGET" 'sudo sh -c "
+        set -e
+        cp /boot/vmlinuz /boot/vmlinuz.bak 2>/dev/null || true
+        cp /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb.bak 2>/dev/null || true
+        mkdir -p /boot/dtbs/qcom /boot/extlinux /mnt/modem /mnt/apnhlos
+        cp /tmp/j2y-vmlinuz /boot/vmlinuz
+        cp /tmp/j2y.dtb /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb
+        mkdir -p /tmp/j2y-pmos && tar -xf /tmp/j2y-pmos.tar -C /tmp/j2y-pmos
+        cp /tmp/j2y-pmos/extlinux.conf /boot/extlinux/extlinux.conf
+        cp /tmp/j2y-pmos/j2y-remoteproc /etc/init.d/j2y-remoteproc && chmod +x /etc/init.d/j2y-remoteproc
+        cp /tmp/j2y-pmos/90-j2y-backlight.rules /etc/udev/rules.d/
+        cp /tmp/j2y-pmos/05-j2y-firmware.start /etc/local.d/ && chmod +x /etc/local.d/05-j2y-firmware.start
+        cp -a /tmp/j2y-pmos/ucm2/* /usr/share/alsa/ucm2/
+        ln -sf samsung-j2y18lte.conf /usr/share/alsa/ucm2/conf.d/samsung-j2y18lt/samsung-j2y18lt.conf
+        if [ -f /etc/init.d/msm-modem-wwan-port ]; then
+            sed -i \"s|/usr/libexec/msm-modem-uim-selection|/usr/libexec/msm-modem-wwan-port|g\" /etc/init.d/msm-modem-wwan-port
+        fi
+        rc-update add j2y-remoteproc default 2>/dev/null || true
+        rm -rf /tmp/j2y-vmlinuz /tmp/j2y.dtb /tmp/j2y-pmos.tar /tmp/j2y-pmos
+        sync
+    "'
+    echo "[3/3] Done!"
+    if [ "$REBOOT" -eq 1 ]; then
+        ssh -t $SSH_OPTS "$SSH_TARGET" 'sudo reboot'
+    fi
+elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
+    echo "[1/4] Installing kernel, DTB, and extlinux.conf into $TARGET_BOOT..."
+    mkdir -p "$TARGET_BOOT/dtbs/qcom" "$TARGET_BOOT/extlinux"
+    cp "$IMAGE" "$TARGET_BOOT/vmlinuz"
+    cp "$DTB" "$TARGET_BOOT/dtbs/qcom/msm8917-samsung-j2y18lte.dtb"
+    cp "$REPO/pmos/extlinux.conf" "$TARGET_BOOT/extlinux/extlinux.conf"
+
+    echo "[2/4] Installing pmOS configs, UCM2 audio, and OpenRC scripts into $TARGET_ROOT..."
+    mkdir -p "$TARGET_ROOT/mnt/modem" "$TARGET_ROOT/mnt/apnhlos" \
+             "$TARGET_ROOT/etc/init.d" "$TARGET_ROOT/etc/local.d" \
+             "$TARGET_ROOT/etc/udev/rules.d" "$TARGET_ROOT/usr/share/alsa/ucm2" \
+             "$TARGET_ROOT/usr/lib/firmware/qcom" "$TARGET_ROOT/usr/lib/firmware/wlan/prima"
+    cp "$REPO/pmos/j2y-remoteproc" "$TARGET_ROOT/etc/init.d/j2y-remoteproc"
+    chmod +x "$TARGET_ROOT/etc/init.d/j2y-remoteproc"
+    cp "$REPO/pmos/05-j2y-firmware.start" "$TARGET_ROOT/etc/local.d/"
+    chmod +x "$TARGET_ROOT/etc/local.d/05-j2y-firmware.start"
+    cp "$REPO/pmos/90-j2y-backlight.rules" "$TARGET_ROOT/etc/udev/rules.d/"
+    cp "$REPO/pmos/deviceinfo" "$TARGET_ROOT/etc/deviceinfo"
+    cp -a "$REPO/pmos/ucm2/"* "$TARGET_ROOT/usr/share/alsa/ucm2/"
+    ln -sf samsung-j2y18lte.conf "$TARGET_ROOT/usr/share/alsa/ucm2/conf.d/samsung-j2y18lt/samsung-j2y18lt.conf"
+
+    if [ -d "$MODOUT/lib/modules" ]; then
+        echo "[3/4] Copying kernel modules..."
+        mkdir -p "$TARGET_ROOT/usr/lib/modules"
+        cp -a "$MODOUT/lib/modules/"* "$TARGET_ROOT/usr/lib/modules/"
+    fi
+
+    if [ -n "$FWDIR" ] && [ -d "$FWDIR" ]; then
+        echo "[4/4] Copying backed-up GPU & Wi-Fi NV firmware from $FWDIR..."
+        cp "$FWDIR/a300_pm4.fw" "$FWDIR/a300_pfp.fw" "$TARGET_ROOT/usr/lib/firmware/qcom/"
+        cp "$FWDIR/WCNSS_qcom_wlan_nv.bin" "$TARGET_ROOT/usr/lib/firmware/wlan/prima/"
+    fi
+    echo "Fresh rootfs overlay complete! Remember to update UUIDs in $TARGET_ROOT/etc/fstab."
+else
+    echo "Specify either --ssh user@host OR --root /mnt/root --boot /mnt/boot" >&2
+    exit 1
+fi
