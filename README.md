@@ -15,7 +15,7 @@ Porting **64-bit mainline Linux (`7.1.3` via `msm89x7-mainline`)** and **postmar
 | SM5703 PMIC, Battery & Vibrator | **Working!** | Custom `sm5703-regulator.c` (6 rails) + `sm5703_fg.c` (live SOC%, V, mA, °C, Charging) + `regulator-haptic` vibration motor. |
 | Sensors & Front Flash | **Working!** | `st,lis2hh12` 3-axis accel, `sensortek,stk3013` proximity + ambient light, `kinetic,ktd2692` front LED flash. |
 | Wi-Fi, BT, Audio, GPU & Modem | **Working!** | `wlan0` (`wcn36xx`), `hci0` (`btqcomsmd`), Adreno 308 GPU (`a300_pm4/pfp`), QDSP6 + WCD ALSA sound card (`samsung-j2y18lte`), and Hexagon LTE modem (`remoteproc0/1/2` all `running`). |
-| Full postmarketOS + `p45`–`p48` Merge | **Next** | Package `device-samsung-j2y18lte`, boot via `extlinux.conf`, then safely merge Android `p45`–`p48` into 14.37 GiB Linux root (`p1`–`p44` untouched). |
+| Full postmarketOS + `p45`–`p48` Merge | **Working!** | Standalone **postmarketOS Edge Phosh** (`895` packages) installed on merged `p45` (`pmOS_boot`, 256 MiB `ext2`) + `p46` (`pmOS_root`, 14.12 GiB `ext4`, `11.7 GiB` free). `p1`–`p44` 100% untouched. Boots directly via `lk2nd` `extlinux.conf`. |
 
 ## Repository Structure
 

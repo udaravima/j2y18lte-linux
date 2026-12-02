@@ -1,0 +1,2 @@
+UUID=18896c11-c00d-4349-a9a6-414dafb231d0	/	ext4	defaults,noatime	0	1
+UUID=4ea2601f-f84b-4052-a268-763eec948743	/boot	ext2	defaults,noatime	0	2

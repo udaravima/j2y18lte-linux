@@ -1,0 +1,49 @@
+#!/bin/sh
+# Mount Samsung modem (p42) and apnhlos (p43) read-only for QDSP6/ADSP/Venus firmware
+mkdir -p /mnt/modem /mnt/apnhlos
+mountpoint -q /mnt/modem || mount -t vfat -o ro /dev/mmcblk0p42 /mnt/modem 2>/dev/null
+mountpoint -q /mnt/apnhlos || mount -t vfat -o ro /dev/mmcblk0p43 /mnt/apnhlos 2>/dev/null
+
+for f in /mnt/modem/image/*; do
+    [ -f "$f" ] || continue
+    b=$(basename "$f")
+    [ -e "/usr/lib/firmware/$b" ] || ln -sf "$f" "/usr/lib/firmware/$b"
+done
+
+for f in /mnt/apnhlos/image/venus.*; do
+    [ -f "$f" ] || continue
+    b=$(basename "$f")
+    [ -e "/usr/lib/firmware/$b" ] || ln -sf "$f" "/usr/lib/firmware/$b"
+done
+
+# Start offline remoteprocs (adsp, wcnss, modem)
+for r in /sys/class/remoteproc/remoteproc*; do
+    [ -f "$r/state" ] || continue
+    if [ "$(cat "$r/state" 2>/dev/null)" = "offline" ]; then
+        echo start > "$r/state" 2>/dev/null || true
+    fi
+done
+
+# Ensure USB RNDIS networking (172.16.42.1) is available if no USB gadget is active
+UDC=$(ls /sys/class/udc 2>/dev/null | head -n 1)
+if [ -n "$UDC" ] && ! ip link show usb0 >/dev/null 2>&1; then
+    mountpoint -q /sys/kernel/config || mount -t configfs configfs /sys/kernel/config 2>/dev/null
+    G=/sys/kernel/config/usb_gadget/g1
+    if [ ! -d "$G" ]; then
+        mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/rndis.usb0"
+        echo 0x18d1 > "$G/idVendor"
+        echo 0xd001 > "$G/idProduct"
+        echo "Samsung-J2Y" > "$G/strings/0x409/manufacturer"
+        echo "postmarketOS Phosh" > "$G/strings/0x409/product"
+        echo "j2y18lte" > "$G/strings/0x409/serialnumber"
+        echo "RNDIS" > "$G/configs/c.1/strings/0x409/configuration"
+        echo "02:5a:25:01:00:01" > "$G/functions/rndis.usb0/host_addr"
+        echo "02:5a:25:01:00:02" > "$G/functions/rndis.usb0/dev_addr"
+        ln -s "$G/functions/rndis.usb0" "$G/configs/c.1/"
+        echo "$UDC" > "$G/UDC" 2>/dev/null || true
+        sleep 1
+    fi
+    ip link set usb0 up 2>/dev/null || true
+    ip addr add 172.16.42.1/24 dev usb0 2>/dev/null || true
+fi
+exit 0

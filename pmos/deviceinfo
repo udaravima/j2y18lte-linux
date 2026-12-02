@@ -1,0 +1,15 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+deviceinfo_format_version="0"
+deviceinfo_name="Samsung Galaxy J2 Pro 2018 (SM-J250Y)"
+deviceinfo_manufacturer="Samsung"
+deviceinfo_codename="samsung-j2y18lte"
+deviceinfo_year="2018"
+deviceinfo_arch="aarch64"
+deviceinfo_chassis="handset"
+
+deviceinfo_drm="true"
+deviceinfo_external_storage="true"
+deviceinfo_flash_method="fastboot"
+deviceinfo_dtb="qcom/msm8917-samsung-j2y18lte"
+deviceinfo_generate_extlinux_config="true"
+deviceinfo_boot_filesystem="ext2"

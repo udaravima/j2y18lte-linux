@@ -47,3 +47,14 @@
      - Bluetooth `hci0` (`btqcomsmd`)
      - ALSA sound card `0 [samsungj2y18lte]` + Headset Jack (`input6`)
      - Hexagon QDSP6 LTE Modem (`4080000.remoteproc` running)
+5. **Safe eMMC Merge & Standalone postmarketOS Edge Phosh Installation**:
+   - Saved full `sgdisk` GPT backup to `../backup/gpt-sgdisk-original.bin`.
+   - Safely merged Android `p45` (`system`), `p46` (`cache`), `p47` (`hidden`), `p48` (`userdata`) (`638976`..`30777303`, 14.37 GiB) into:
+     - `p45` (`pmOS_boot`): `638976`..`1163263` (256 MiB, `ext2`, UUID `4ea2601f-f84b-4052-a268-763eec948743`)
+     - `p46` (`pmOS_root`): `1163264`..`30777303` (14.12 GiB, `ext4`, UUID `18896c11-c00d-4349-a9a6-414dafb231d0`)
+     - Left `mmcblk0p1`–`p44` 100% untouched (verified with `sgdisk -v` and `sgdisk -p`).
+   - Built & stripped all Linux `7.1.3-msm89x7+` modules (13 MiB ZSTD) and installed 895 **postmarketOS Edge Phosh** packages natively on-device (`1.4 GiB` used, `11.7 GiB` free).
+   - Configured `/boot/extlinux/extlinux.conf`, `deviceinfo`, `fstab`, `05-j2y-firmware.start`, `90-j2y-backlight.rules`, user `user` (PIN `147147`), and symlinked `/lib/firmware` & `/lib/modules` to `/usr/lib/*`.
+   - **Verified standalone boot directly from eMMC via `lk2nd` `extlinux.conf`**:
+     - `phoc` Wayland compositor + Adreno 308 GPU (`a300_pm4/pfp`) + `phrog`/Phosh running on `DSI-1` (`540x960`).
+     - Wi-Fi scanning live (`wlan0`), Bluetooth (`hci0`), ALSA audio (`samsung-j2y18lte`), QRTR cellular modem (`qrtr://0`), ZRAM zstd swap (1966 MiB), and USB NCM SSH (`172.16.42.1`).
