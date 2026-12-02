@@ -1,0 +1,30 @@
+#!/sbin/openrc-run
+
+name="J2Y18LTE Remoteproc Boot"
+description="Start Qualcomm ADSP, WCNSS, and Modem remoteprocs once firmware partitions are mounted"
+
+depend() {
+	need localmount
+	before rmtfs msm-modem-uim-selection msm-modem-wwan-port modemmanager networkmanager bluetooth
+}
+
+start() {
+	ebegin "Starting Qualcomm remoteprocs"
+	for f in /mnt/modem/image/*; do
+		[ -f "$f" ] || continue
+		b=$(basename "$f")
+		[ -e "/usr/lib/firmware/$b" ] || ln -sf "$f" "/usr/lib/firmware/$b"
+	done
+	for f in /mnt/apnhlos/image/venus.*; do
+		[ -f "$f" ] || continue
+		b=$(basename "$f")
+		[ -e "/usr/lib/firmware/$b" ] || ln -sf "$f" "/usr/lib/firmware/$b"
+	done
+	for r in /sys/class/remoteproc/remoteproc*; do
+		[ -f "$r/state" ] || continue
+		if [ "$(cat "$r/state" 2>/dev/null)" = "offline" ]; then
+			echo start > "$r/state" 2>/dev/null || true
+		fi
+	done
+	eend 0
+}
