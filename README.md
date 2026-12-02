@@ -7,22 +7,39 @@ Porting **64-bit mainline Linux (`7.1.3` via `msm89x7-mainline`)** and **postmar
 | Milestone | Status | Notes |
 |---|---|---|
 | Hardware & GPT Audit | **Done** | Verified Rev04 (`qcom,board-id = <8 4>`), 64-bit `ELF64` TrustZone (`tz`), 1.5 GiB LPDDR3, 14.67 GiB eMMC (`p45`–`p48` contiguous = 14.37 GiB). |
-| `lk2nd-msm8952` Bootloader | **Done** | Flashed on `boot` (`p23`), TWRP 3.7.0 kept on `recovery` (`p24`). Live match: `samsung,j2y18lte` + `ss_dsi_panel_EA8061S_AMS498QV01_QHD`. |
-| Mainline Linux `7.1.3` (`arm64`) | **Working!** | Built from `msm89x7-mainline/linux` (`msm89x7/7.1.3`). 4× Cortex-A53 SMP, 1443 MiB RAM, PM8937, all 48 eMMC GPT partitions, microSD. |
-| USB RNDIS & SM5703 MUIC | **Working!** | Real `siliconmitus,sm5703-muic` cable/OTG detection + static MAC `02:5a:25:01:00:01` (`172.16.42.1`, `nc` shell port `2323`). |
-| Display (`EA8061S_AMS498QV01`) | **Working!** | Native DRM panel driver `panel-samsung-ea8061s-ams498qv01.c` (540×960 Super AMOLED, 2 DSI lanes, AID backlight 0–44). Full-color `fbcon` verified live! |
-| Touchscreen & Touchkeys | **Working!** | Upstream `imagis,ist3038h` (`0x50`) + custom `abov_a96t316.c` (`0x20`, Recents/Back) + all 4 physical keys (Power, Vol±, Home). |
+| `lk2nd-msm8952` Bootloader | **Done** | Flashed on `boot` (`p23`), TWRP 3.7.0 kept on `recovery` (`p24`). Live match: `samsung,j2y18lte` + `ss_dsi_panel_EA8061S_AMS498QV01_QHD`. Upstream PR: [msm8916-mainline/lk2nd#790](https://github.com/msm8916-mainline/lk2nd/pull/790). |
+| Mainline Linux `7.1.3` (`arm64`) | **Working!** | Built from `msm89x7-mainline/linux` ([fork branch `j2y18lte-7.1.3`](https://github.com/udaravima/linux/tree/j2y18lte-7.1.3)). 4× Cortex-A53 SMP, 1443 MiB RAM, PM8937, eMMC HS400, microSD. |
+| USB RNDIS & SM5703 MUIC | **Working!** | Real `siliconmitus,sm5703-muic` cable/OTG detection + static MAC `02:5a:25:01:00:01` (`172.16.42.1`). |
+| Display (`EA8061S_AMS498QV01`) | **Working!** | Native DRM panel driver `panel-samsung-ea8061s-ams498qv01.c` (540×960 Super AMOLED, 2 DSI lanes, 45-step AID backlight). Full-color `fbcon` & Wayland (`phoc`) verified live! |
+| Touchscreen & Touchkeys | **Working!** | Upstream `imagis,ist3038h` (`0x50`) fixed with `IST3038H_BURST_ACCESS` (`patches/imagis-ist3038h-burst-coord.patch`) + custom `abov_a96t316.c` (`0x20`, Recents/Back) + all 4 physical keys. |
 | SM5703 PMIC, Battery & Vibrator | **Working!** | Custom `sm5703-regulator.c` (6 rails) + `sm5703_fg.c` (live SOC%, V, mA, °C, Charging) + `regulator-haptic` vibration motor. |
-| Sensors & Front Flash | **Working!** | `st,lis2hh12` 3-axis accel, `sensortek,stk3013` proximity + ambient light, `kinetic,ktd2692` front LED flash. |
+| Sensors & Front Flash | **Working!** | `st,lis2hh12` 3-axis accel (with `mount-matrix`), `sensortek,stk3013` proximity + ambient light, `kinetic,ktd2692` front LED flash. |
 | Wi-Fi, BT, Audio, GPU & Modem | **Working!** | `wlan0` (`wcn36xx`), `hci0` (`btqcomsmd`), Adreno 308 GPU (`a300_pm4/pfp`), QDSP6 + WCD ALSA sound card (`samsung-j2y18lte`), and Hexagon LTE modem (`remoteproc0/1/2` all `running`). |
 | Full postmarketOS + `p45`–`p48` Merge | **Working!** | Standalone **postmarketOS Edge Phosh** (`895` packages) installed on merged `p45` (`pmOS_boot`, 256 MiB `ext2`) + `p46` (`pmOS_root`, 14.12 GiB `ext4`, `11.7 GiB` free). `p1`–`p44` 100% untouched. Boots directly via `lk2nd` `extlinux.conf`. |
 
+## Undergraduate Computer Science Coursework (`course/`)
+
+Want to learn *how* we investigated this phone, wrote four Linux kernel drivers, hunted down real hardware/kernel bugs, and built a standalone Linux smartphone OS? Start with our plain-English, 8-module university coursework:
+
+- **[Course Syllabus & Glossary](course/README.md)**
+- **[Module 1](course/01-hardware-discovery-and-safety.md)** — Hardware Forensics, ARM64 Boot Chain & Partition Safety
+- **[Module 2](course/02-bootloader-lk2nd.md)** — Secondary Bootloaders (`lk2nd`) & Safe Chainloading
+- **[Module 3](course/03-first-kernel-boot-and-debugging.md)** — Cross-Compiling Linux `7.1.3`, Device Trees & USB Shell Bring-up
+- **[Module 4](course/04-display-and-gpu.md)** — Display Pipelines, MIPI-DSI & Writing a DRM Panel Driver
+- **[Module 5](course/05-i2c-pmic-input-and-kernel-debugging.md)** — I2C Buses, PMIC/Battery/Touch Drivers & Real Kernel Bug Hunting
+- **[Module 6](course/06-heterogeneous-socs-remoteproc-and-radios.md)** — Heterogeneous SoCs: Remoteproc, TrustZone PIL, Wi-Fi, BT, Audio & Modem
+- **[Module 7](course/07-storage-and-postmarketos-install.md)** — Safe GPT Repartitioning & Standalone postmarketOS Edge Phosh
+- **[Module 8](course/08-reproduction-and-capstone-projects.md)** — End-to-End Reproduction Guide & Open Student Capstone Projects
+
 ## Repository Structure
 
+- `course/` — 8-module undergraduate Computer Science coursework covering every discovery, driver, bug fix, and reproduction step in plain English.
 - `docs/HARDWARE-MANIFEST.md` — Verified hardware inventory, GPIOs, I2C addresses, regulators, reserved memory map, and GPT layout.
-- `docs/BRINGUP-LOG.md` — Chronological bring-up notes, bugs solved, and safety rules.
+- `docs/BRINGUP-LOG.md` — Chronological bring-up notes, bugs solved, and safety rules (+ full boot `dmesg` logs).
+- `drivers/` — Authored mainline Linux `7.1.3` drivers (`panel-samsung-ea8061s-ams498qv01.c`, `sm5703-regulator.c`, `sm5703_fg.c`, `abov_a96t316.c`).
 - `dts/msm8917-samsung-j2y18lte.dts` — Mainline Linux `7.1.3` Device Tree for `SM-J250Y`.
-- `patches/` — Minimal patches against `msm8916-mainline/lk2nd` and `msm89x7-mainline/linux`.
+- `patches/` — Minimal patches against `msm8916-mainline/lk2nd` and `msm89x7-mainline/linux` (including `imagis-ist3038h-burst-coord.patch`).
+- `pmos/` — Standalone postmarketOS Edge Phosh configs (`extlinux.conf`, `fstab`, `deviceinfo`, `05-j2y-firmware.start`, `90-j2y-backlight.rules`).
 - `config/` — Kernel Kconfig fragment (on top of `pmaports` `config-postmarketos-qcom-msm89x7.aarch64`) and persisted `pmbootstrap.cfg`.
 - `initramfs/init` — Live Alpine 3.21 `aarch64` USB-RNDIS (`172.16.42.1`) + `nc` shell (`port 2323`) init script.
 - `scripts/build-and-pack.sh` — Reproducible kernel + DTB + initramfs + `boot-alpine-7.1.3.img` build script.

@@ -18,13 +18,13 @@ Audited from live device (`dmesg`, `last_kmsg`, `getprop`, raw GPT, raw partitio
 | Subsystem | Chip / Details | Bus / GPIOs / Supplies | Mainline Driver |
 |---|---|---|---|
 | **Main PMIC** | Qualcomm **PM8937** (no PMI8937) | SPMI + RPM regulators | `qcom-spmi-pmic`, `qcom-smd-rpm` |
-| **External PMIC/MFD** | **Silicon Mitus SM5703** | `i2c-gpio` SDA=18 SCL=19 @ `0x49`, IRQ=35, MRSTB=125, CHG_EN=129 | `sm5703` MFD + `sm5703-regulator` (upstream); charger/fled WIP |
-| **MUIC** | **SM5703 MUIC** | `i2c-gpio` SDA=16 SCL=17 @ `0x25`, IRQ=28 | `extcon-sm5502` (`siliconmitus,sm5703-muic`) |
-| **Fuel Gauge** | **SM5703 FG** | `i2c-gpio` SDA=6 SCL=7 @ `0x71`, BAT_INT=45, FUEL_INT=63 | Needs port/out-of-tree |
-| **Display Panel** | **Samsung `EA8061S_AMS498QV01`** (540×960 qHD Super AMOLED, 2 DSI lanes, video mode, DCS backlight) | Reset=GPIO 60, 3.0V EN=GPIO 64, EL_DET=GPIO 85; DSI `l2`/`l6`/`l17`; `cont_splash` `0xA8000000` (3 MiB) | Adapt `panel-samsung-ea8061v-ams497ee01.c` from vendor DTSI |
-| **GPU** | **Adreno 308** | Integrated | `msm` DRM / Freedreno |
-| **Touchscreen** | **Imagis IST3038H** | `blsp1_i2c3` (`78b7000.i2c`, GPIO 10/11) @ `0x50`, IRQ=65, PWR=91 | `imagis` (`drivers/input/touchscreen/imagis.c`) |
-| **Touchkeys** | **ABOV A96T316AU** | `i2c-gpio` SDA=20 SCL=21 @ `0x20`, IRQ=124, PWR=95 | ABOV touchkey / I2C input |
+| **External PMIC/MFD** | **Silicon Mitus SM5703** | `i2c-gpio` SDA=18 SCL=19 @ `0x49`, IRQ=35, MRSTB=125, CHG_EN=129 | `drivers/sm5703-regulator.c` (6 rails working); charger/fled open capstone |
+| **MUIC** | **SM5703 MUIC** | `i2c-gpio` SDA=16 SCL=17 @ `0x25`, IRQ=28 | `extcon-sm5502` (`siliconmitus,sm5703-muic`) — working |
+| **Fuel Gauge** | **SM5703 FG** | `i2c-gpio` SDA=6 SCL=7 @ `0x71`, BAT_INT=45, FUEL_INT=63 | `drivers/sm5703_fg.c` (`siliconmitus,sm5703-fg`) — working |
+| **Display Panel** | **Samsung `EA8061S_AMS498QV01`** (540×960 qHD Super AMOLED, 2 DSI lanes, video mode, AID backlight) | Reset=GPIO 60, 3.0V EN=GPIO 64, EL_DET=GPIO 85; DSI `l2`/`l6`; `cont_splash` `0xA8000000` (3 MiB) | `drivers/panel-samsung-ea8061s-ams498qv01.c` — working |
+| **GPU** | **Adreno 308** | Integrated (`a300_pm4.fw` + `a300_pfp.fw` from `p45`) | `msm` DRM / Freedreno — working |
+| **Touchscreen** | **Imagis IST3038H** | `blsp1_i2c3` (`78b7000.i2c`, GPIO 10/11) @ `0x50`, IRQ=65, PWR=91 | `imagis` + `patches/imagis-ist3038h-burst-coord.patch` — working |
+| **Touchkeys** | **ABOV A96T316AU** | `i2c-gpio` SDA=20 SCL=21 @ `0x20`, IRQ=124, PWR=95 | `drivers/abov_a96t316.c` (`abov,a96t316`) — working |
 | **Wi-Fi / BT** | **Qualcomm Pronto v3 WCNSS (`WCN3610V1`)** | GPIOs 76–80; `l5`/`l7`/`l9`/`l19`; blobs in `/firmware/image/wcnss.*` | `qcom_wcnss_pil` + `wcn36xx` + BT SMD |
 | **Modem / ADSP** | **MSM8917 Hexagon QDSP6** | Blobs in `/firmware-modem/image/modem.*`, `adsp.*`, `mba.mbn` | `qcom_q6v5_mss` + QRTR + ModemManager |
 | **Audio** | **PM8937 Cajon / MSM8x16 WCD** | Earjack DET=61, KEY=93, VADC MPP2 | `pm8916-wcd` + `alsa-ucm-conf` |
@@ -47,8 +47,11 @@ Audited from live device (`dmesg`, `last_kmsg`, `getprop`, raw GPT, raw partitio
 
 ## 4. GPT Partition Layout Summary (`mmcblk0`, 30,777,311 sectors = 15,028 MiB)
 - **`p1`–`p44`** (sectors `8192`–`638975`, **312 MiB**): Boot chain, `efs` (p22), `modemst1/2` (p19/p20), `fsg` (p10), `fsc` (p28), `persist` (p30), `boot` (p23, 32 MiB), `recovery` (p24, 32 MiB), `dsp` (p41), `modem` (p42, 91.6 MiB), `apnhlos` (p43, 28 MiB). **NEVER MODIFY.**
-- **`p45`–`p48`** (sectors `638976`–`30777303`, **14,715.98 MiB / 14.37 GiB**, 100% contiguous):
+- **`p45`–`p48` (Original Android, sectors `638976`–`30777303`, 14.37 GiB, 100% contiguous)**:
   - `p45` `system`: 3352 MiB
   - `p46` `cache`: 200 MiB
   - `p47` `hidden`: 60 MiB
   - `p48` `userdata`: 11103.98 MiB
+- **Reclaimed postmarketOS GPT Layout (leaving `p1`–`p44` 100% untouched)**:
+  - `p45` `pmOS_boot`: sectors `638976`–`1163263` (**256 MiB**, `ext2`, scanned automatically by `lk2nd` for `/extlinux/extlinux.conf`)
+  - `p46` `pmOS_root`: sectors `1163264`–`30777303` (**14.12 GiB**, `ext4`, postmarketOS Edge Phosh root filesystem)
