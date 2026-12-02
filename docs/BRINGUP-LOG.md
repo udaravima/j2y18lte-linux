@@ -66,3 +66,9 @@ Symptom: Phrog keypad visible but taps did nothing. evdev showed BTN_TOUCH down/
 Cause: mainline `imagis.c` read coordinates from plain HIB address `0xB00B0108`, which on IST3038H returns a stale value (`0x81021108`, x=33 y=264). The Samsung driver reads it with the burst-access bit (BIT 27, `0xB80B0108`).
 
 Fix: `patches/imagis-ist3038h-burst-coord.patch` (adds `IST3038H_BURST_ACCESS`, sets `protocol_b`). Verified: PIN unlock works on Phrog.
+
+## Accelerometer orientation & Modem/Remoteproc boot fix
+
+- Added `mount-matrix = "-1", "0", "0", "0", "-1", "0", "0", "0", "-1"` to `st,lis2hh12` in `msm8917-samsung-j2y18lte.dts` (matching downstream `k2hh` `axis_map=0,1,2`, `negate_z=1` vs `iio-sensor-proxy`). Verified portrait and landscape auto-rotation.
+- Added `/dev/mmcblk0p42` (`/mnt/modem`) and `/dev/mmcblk0p43` (`/mnt/apnhlos`) read-only mounts to `/etc/fstab`, added `j2y-remoteproc` OpenRC service before `rmtfs`/`msm-modem-*`/`modemmanager`, and fixed `/etc/init.d/msm-modem-wwan-port` to invoke `/usr/libexec/msm-modem-wwan-port`.
+- Verified clean boot with `j2y-remoteproc`, `rmtfs`, `msm-modem-uim-selection`, `msm-modem-wwan-port`, `modemmanager`, `wwan0`, and `mmcli -L` detecting Qualcomm LTE modem.
