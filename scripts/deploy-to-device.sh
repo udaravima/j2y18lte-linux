@@ -57,6 +57,7 @@ if [ -n "$SSH_TARGET" ]; then
         cp /tmp/j2y-pmos/extlinux.conf /boot/extlinux/extlinux.conf
         cp /tmp/j2y-pmos/j2y-remoteproc /etc/init.d/j2y-remoteproc && chmod +x /etc/init.d/j2y-remoteproc
         cp /tmp/j2y-pmos/90-j2y-backlight.rules /etc/udev/rules.d/
+        ln -sf /dev/null /etc/udev/rules.d/20-imagis-input.rules
         cp /tmp/j2y-pmos/05-j2y-firmware.start /etc/local.d/ && chmod +x /etc/local.d/05-j2y-firmware.start
         cp -a /tmp/j2y-pmos/ucm2/* /usr/share/alsa/ucm2/
         ln -sf samsung-j2y18lte.conf /usr/share/alsa/ucm2/conf.d/samsung-j2y18lt/samsung-j2y18lt.conf
@@ -88,6 +89,7 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
     cp "$REPO/pmos/05-j2y-firmware.start" "$TARGET_ROOT/etc/local.d/"
     chmod +x "$TARGET_ROOT/etc/local.d/05-j2y-firmware.start"
     cp "$REPO/pmos/90-j2y-backlight.rules" "$TARGET_ROOT/etc/udev/rules.d/"
+    ln -sf /dev/null "$TARGET_ROOT/etc/udev/rules.d/20-imagis-input.rules"
     cp "$REPO/pmos/deviceinfo" "$TARGET_ROOT/etc/deviceinfo"
     cp -a "$REPO/pmos/ucm2/"* "$TARGET_ROOT/usr/share/alsa/ucm2/"
     ln -sf samsung-j2y18lte.conf "$TARGET_ROOT/usr/share/alsa/ucm2/conf.d/samsung-j2y18lt/samsung-j2y18lt.conf"
