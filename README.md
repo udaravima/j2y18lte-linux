@@ -20,21 +20,22 @@ Porting **64-bit mainline Linux (`7.1.3` via `msm89x7-mainline`)** and **postmar
 
 ## Undergraduate Computer Science Coursework (`course/`)
 
-Want to learn *how* we investigated this phone, wrote four Linux kernel drivers, hunted down real hardware/kernel bugs, and built a standalone Linux smartphone OS? Start with our plain-English, 8-module university coursework:
+Want to learn *how* we investigated this phone, wrote four Linux kernel drivers, hunted down real hardware/kernel bugs (including two upstream Linux `7.1.3` bugs!), and built a standalone Linux smartphone OS? Start with our plain-English, 9-module university coursework:
 
 - **[Course Syllabus & Glossary](course/README.md)**
 - **[Module 1](course/01-hardware-discovery-and-safety.md)** — Hardware Forensics, ARM64 Boot Chain & Partition Safety
 - **[Module 2](course/02-bootloader-lk2nd.md)** — Secondary Bootloaders (`lk2nd`) & Safe Chainloading
 - **[Module 3](course/03-first-kernel-boot-and-debugging.md)** — Cross-Compiling Linux `7.1.3`, Device Trees & USB Shell Bring-up
 - **[Module 4](course/04-display-and-gpu.md)** — Display Pipelines, MIPI-DSI & Writing a DRM Panel Driver
-- **[Module 5](course/05-i2c-pmic-input-and-kernel-debugging.md)** — I2C Buses, PMIC/Battery/Touch Drivers & Real Kernel Bug Hunting
+- **[Module 5](course/05-i2c-pmic-input-and-kernel-debugging.md)** — I2C Buses, PMIC/Torch/Battery/Touch Drivers & Real Kernel Bug Hunting
 - **[Module 6](course/06-heterogeneous-socs-remoteproc-and-radios.md)** — Heterogeneous SoCs: Remoteproc, TrustZone PIL, Wi-Fi, BT, Audio & Modem
 - **[Module 7](course/07-storage-and-postmarketos-install.md)** — Safe GPT Repartitioning & Standalone postmarketOS Edge Phosh
 - **[Module 8](course/08-reproduction-and-capstone-projects.md)** — End-to-End Reproduction Guide & Open Student Capstone Projects
+- **[Module 9](course/09-cameras-mipi-csi2-and-v4l2.md)** — Camera Subsystems, MIPI-CSI2, V4L2 Pipelines & Upstream Bug Hunting
 
 ## Repository Structure
 
-- `course/` — 8-module undergraduate Computer Science coursework covering every discovery, driver, bug fix, and reproduction step in plain English.
+- `course/` — 9-module undergraduate Computer Science coursework covering every discovery, driver, bug fix, and reproduction step in plain English.
 - `docs/DEPLOY.md` — End-to-end **Fresh Device Deployment Guide** (backups, `lk2nd`, kernel build, safe `p45`–`p48` merge, postmarketOS Edge Phosh install, and SSH updates).
 - `docs/HARDWARE-MANIFEST.md` — Verified hardware inventory, GPIOs, I2C addresses, regulators, reserved memory map, and GPT layout.
 - `docs/BRINGUP-LOG.md` — Chronological bring-up notes, bugs solved, and safety rules (+ full boot `dmesg` logs).

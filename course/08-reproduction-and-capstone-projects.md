@@ -12,7 +12,7 @@ All open-source code for this port is published across three clean repositories:
 |---|---|---|
 | **`j2y18lte-linux`** (this repo) | `main` — https://github.com/udaravima/j2y18lte-linux | Coursework, hardware manifest, DTS, drivers, patches, postmarketOS configs, build scripts |
 | **`lk2nd`** (fork + upstream PR [#790](https://github.com/msm8916-mainline/lk2nd/pull/790)) | `j2y18lte` — https://github.com/udaravima/lk2nd/tree/j2y18lte | Secondary bootloader (`lk2nd-msm8952`) with `j2y18lte` board definition |
-| **`linux`** (msm89x7 7.1.3 fork) | `j2y18lte-7.1.3` — https://github.com/udaravima/linux/tree/j2y18lte-7.1.3 | Mainline Linux `7.1.3` with 5 signed-off atomic commits (apply `patches/imagis-ist3038h-burst-coord.patch` + `mount-matrix` from `dts/msm8917-samsung-j2y18lte.dts`) |
+| **`linux`** (msm89x7 7.1.3 fork) | `j2y18lte-7.1.3` — https://github.com/udaravima/linux/tree/j2y18lte-7.1.3 | Mainline Linux `7.1.3` with full `j2y18lte` support (includes `imagis.c` burst-coord fix, `abov_a96t316`, `sm5703-regulator` + rear torch, `sm5703_fg`, `ea8061s` panel, and `hi846.c` streaming fix) |
 
 ---
 
@@ -53,14 +53,10 @@ fastboot getvar lk2nd:panel        # ss_dsi_panel_EA8061S_AMS498QV01_QHD
 git clone -b j2y18lte-7.1.3 https://github.com/udaravima/linux.git linux-msm89x7
 git clone https://github.com/udaravima/j2y18lte-linux.git
 
-# Apply latest touchscreen burst-coord fix & accelerometer mount-matrix
-git -C linux-msm89x7 apply ../j2y18lte-linux/patches/imagis-ist3038h-burst-coord.patch
-cp j2y18lte-linux/dts/msm8917-samsung-j2y18lte.dts linux-msm89x7/arch/arm64/boot/dts/qcom/
-
-# Configure from pmaports msm89x7 config + j2y18lte fragment
+# Configure from pmaports msm89x7 config + j2y18lte fragment (includes CONFIG_VIDEO_HI846=m)
 mkdir -p linux-msm89x7-out
 # (Copy base config-postmarketos-qcom-msm89x7.aarch64 → linux-msm89x7-out/.config,
-#  merge j2y18lte-linux/config/kernel-j2y18lte.config.fragment, disable DEBUG_INFO_BTF)
+#  merge j2y18lte-linux/config/kernel-j2y18lte.config.fragment)
 make -C linux-msm89x7 O=../linux-msm89x7-out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
 make -C linux-msm89x7 O=../linux-msm89x7-out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j$(nproc) \
     Image.gz modules qcom/msm8917-samsung-j2y18lte.dtb
@@ -93,30 +89,34 @@ make -C linux-msm89x7 O=../linux-msm89x7-out ARCH=arm64 CROSS_COMPILE=aarch64-li
 
 This port already boots a usable Linux smartphone, which makes it an **ideal platform for undergraduate final-year capstones, OS lab assignments, or open-source kernel contributions**. Here are five concrete, well-scoped projects ranked from beginner to advanced:
 
-### Capstone 1 (Beginner–Intermediate): ALSA UCM2 Audio Profile Tuning
-- **Current state**: QDSP6 `adsp` and PM8937 WCD codec bind cleanly (`card 0 [samsungj2y18lte]`), and headset jack detection works (`input6`).
-- **Open problem**: Speaker, earpiece, headphones, and internal/headset microphones need calibrated ALSA mixer paths (`UCM2` config) and voice-call routing (`q6voiced`).
-- **Deliverable**: Test mixer controls with `alsamixer` / `amixer` / `aplay`, author a `samsung-j2y18lte` UCM2 profile, and submit a PR to `msm89x7-mainline/alsa-ucm-conf`.
+### Capstone 1 (Beginner–Intermediate): Display AID Brightness Dimming (`EA8061S`)
+- **Current state**: The Super AMOLED panel (`panel-samsung-ea8061s-ams498qv01.c`) displays full-color Phosh smoothly, and already implements the 45-step AID/gamma + ELVSS lookup tables plus `bl_lpm` / `bl_long_f7` module parameters.
+- **Open problem**: Updating AID/ELVSS registers mid-frame during video mode still fails to smoothly dim the OLED without brief line glitches; compare downstream Samsung DSI command timing (LP vs. HS mode, `0xF7 0x03` update packet framing, vsync gating) against mainline `msm` DSI host transfer behavior.
+- **Deliverable**: Tear-free, smooth 0–100% brightness slider control in Phosh.
 
-### Capstone 2 (Intermediate): SM5703 Charger & Rear Flash LED Drivers
-- **Current state**: Our `sm5703-regulator.c` controls all 6 voltage rails and `sm5703_fg.c` reads live battery telemetry, while `extcon-sm5502` detects USB/charger plug events.
-- **Open problem**: Add charging current control (500 mA USB SDP vs. 1000 mA wall DCP, charge termination, OTG 5 V boost mode) and rear camera LED torch/flash support (`SM5703_FLED` on GPIOs 33/34), refactoring `sm5703` into a clean Linux MFD (`drivers/mfd/sm5703.c`) with child regulator, charger, and LED cells.
+### Capstone 2 (Intermediate): SM5703 Charger Driver & Clean MFD Refactor
+- **Current state**: Our `sm5703-regulator.c` controls all 6 voltage rails **plus the rear camera torch LED** (`/sys/class/leds/white:torch`), `sm5703_fg.c` reads live battery telemetry, and `extcon-sm5502` detects USB/charger plug events.
+- **Open problem**: Add programmable charging current control (500 mA USB SDP vs. 1000 mA wall DCP, charge termination, OTG 5 V boost mode) and refactor `sm5703` into a clean Linux MFD (`drivers/mfd/sm5703.c`) with separate regulator, charger, and flash/torch LED child cells.
 - **Deliverable**: Unified MFD + regulator + charger + LED driver series aligned with upstream Linux DT bindings.
 
-### Capstone 3 (Intermediate): Power Management & Deep Suspend Profiling
-- **Current state**: Device boots and runs Phosh smoothly, and `sm5703_fg` exposes live microamp discharge current (`current_now`).
-- **Open problem**: Measure active vs. screen-off vs. deep-suspend (`mem`) current draw, identify wakeup blockers or non-gating regulators (e.g., can `sm5703_ldo1` and `pm8937_l17` be dynamically powered by `stk3310` instead of `regulator-always-on`?), and add regulator support to upstream `drivers/iio/light/stk3310.c`!
-- **Deliverable**: Quantitative power benchmark report (mW per subsystem) + upstream patch adding optional regulator handling to `stk3310.c`.
+### Capstone 3 (Intermediate): `s2idle` Suspend/Resume & Power Profiling
+- **Current state**: Active Phosh works smoothly and `sm5703_fg` exposes live microamp discharge current (`current_now`), but automatic battery suspend is temporarily disabled because entering `s2idle` hangs display/SSH wake-up.
+- **Open problem**: Capture `pm_trace` / `ramoops` / `initcall_debug` across suspend & resume to find which driver (panel, touch, WCNSS, or modem) blocks resume; measure active vs. screen-off vs. deep-suspend (`mem`) current draw; add optional regulator handling to upstream `drivers/iio/light/stk3310.c`.
+- **Deliverable**: Reliable suspend/resume with Power/Home wake + quantitative mW power benchmark report.
 
-### Capstone 4 (Advanced): Camera Subsystem Bring-Up (`qcom-camss` + `S5K5E3YX`)
-- **Current state**: Hardware manifest identifies front sensor `S5K5E3YX` (5 MP) and rear autofocus actuator `ZC535` on Qualcomm CCI I2C + MIPI-CSI2.
-- **Open problem**: Wire Qualcomm's `camss` pipeline, CCI bus, sensor power/clocks/reset GPIOs, and test raw capture via V4L2 (`media-ctl`, `v4l2-ctl`) and `libcamera` / Megapixels.
-- **Deliverable**: Working front/rear camera preview in Linux + DT bindings & sensor driver patches.
+### Capstone 4 (Advanced): Front 5 MP Camera (`S5K5E3YX`) + Rear 8 MP Full-Res & Autofocus (`ZC535`)
+- **Current state**: Rear **SK Hynix `HI-846`** streams live at `1632×1224@30fps` and `1280×720@88fps` over `qcom-camss` + `libcamera` (Adreno 308 GPU debayering) and Megapixels (see **[Module 9](09-cameras-mipi-csi2-and-v4l2.md)**).
+- **Open problem**:
+  1. Author a clean V4L2 subdev driver for the front 5 MP **Samsung `S5K5E3YX`** (`0x10` on `cci_i2c1`, `CSIPHY1`, `MCLK1` GPIO 27, `RESET1` GPIO 38).
+  2. Add a full 8 MP (`3264×2448`, 4-lane) capture mode to `hi846.c` and wire the rear **ZC535** VCM autofocus actuator (`0x0c` on `cci_i2c0`).
+- **Deliverable**: Working dual-camera (8 MP rear AF + 5 MP front) capture in Megapixels & GNOME Snapshot.
 
 ### Capstone 5 (Community / Open Source): Full Upstreaming & postmarketOS Packaging
-- **Current state**: `lk2nd` PR [#790](https://github.com/msm8916-mainline/lk2nd/pull/790) is open; kernel commits are signed off on GitHub (`udaravima/linux`).
+- **Current state**: `lk2nd` PR [#790](https://github.com/msm8916-mainline/lk2nd/pull/790) is open; kernel commits are pushed on GitHub (`udaravima/linux`).
 - **Open problem**:
-  1. Submit the `imagis.c` **IST3038H burst-access bug fix** (`patches/imagis-ist3038h-burst-coord.patch`) directly to the upstream Linux kernel `linux-input` mailing list—fixing IST3038H touchscreens for *every* Linux user worldwide!
+  1. Submit **two real upstream Linux kernel bug fixes** to mailing lists:
+     - `imagis.c` **IST3038H burst-access fix** (`patches/imagis-ist3038h-burst-coord.patch`) → `linux-input`.
+     - `hi846.c` **`pm_runtime_get_if_in_use()` positive return + 4-lane fix** (`patches/hi846-fix-streaming-and-4lane.patch`) → `linux-media`!
   2. Submit the `j2y18lte` kernel commits to **https://codeberg.org/msm89x7-mainline/linux/** (upstream `msm89x7` kernel).
   3. Open a Merge Request on **https://gitlab.postmarketos.org/postmarketOS/pmaports** adding `device-samsung-j2y18lte` so anyone can install postmarketOS with `pmbootstrap init`!
 

@@ -41,11 +41,12 @@ Before writing new C code, always check what mainline Linux `7.1.3` **already ha
 
 Three chips had **no driver in `linux-msm89x7`**, so we audited their registers in Samsung's `3.18.120` source and wrote clean, minimal mainline-style drivers:
 
-### Driver 1: SM5703 PMIC Regulators ([`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c))
+### Driver 1: SM5703 PMIC Regulators & Rear Torch LED ([`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c))
 - **Address**: `0x49` on `i2c-sm5703`.
 - **Registers**: Device ID at `0x1E` (reads `0x01`); `USBLDO1/2` fixed 4.8 V enable bits in `0x0C` (bits 6 & 7); `LDO1` (`0x1A`), `LDO2` (`0x1B`), `LDO3` (`0x1C`) each use bit 3 for enable and bits `[2:0]` to index `[1.5, 1.8, 2.6, 2.8, 3.0, 3.3, 3.3, 3.3] V`; `BUCK` (`0x1D`) uses bit 6 for enable and bits `[4:0]` for `1.0..3.0 V`.
-- **Linux abstraction**: Uses `devm_regmap_init_i2c()` + `regulator_ops` (`regulator_enable_regmap`, `regulator_list_voltage_table`, etc.) so Linux manages all 6 rails automatically.
-- **Payoff**: The instant `sm5703_ldo1` (`proximity_vdd`, 2.8 V) turned on, **STK3013 proximity/light immediately probed** (`in_proximity_raw=91`, `in_illuminance_raw=46`)! And `sm5703_ldo2` (`motor_regulator`, 3.3 V) immediately enabled the **vibration motor**!
+- **Rear Flashlight (`SM5703 FLED`)**: Also registered as a Linux LED class device (`/sys/class/leds/white:torch`, brightness `0..12` = 20–130 mA via `FLED_CNTL1`/`FLED_CNTL3`). One subtle PMIC detail: the SM5703's `CNTL` mode register (`0x09`) must switch to `FLASH_BOOST` (`0x06`) when running on battery, or stay in `CHARGING_ON` (`0x05`) when `VBUSOK` (USB power) is present! Naming the LED `white:torch` makes `feedbackd` and Phosh's quick-settings **Torch toggle & brightness slider** pick it up automatically.
+- **Linux abstraction**: Uses `devm_regmap_init_i2c()` + `regulator_ops` (`regulator_enable_regmap`, `regulator_list_voltage_table`, etc.) + `devm_led_classdev_register()` so Linux manages all 6 rails and the rear flashlight automatically.
+- **Payoff**: The instant `sm5703_ldo1` (`proximity_vdd`, 2.8 V) turned on, **STK3013 proximity/light immediately probed** (`in_proximity_raw=91`, `in_illuminance_raw=46`)! `sm5703_ldo2` (`motor_regulator`, 3.3 V) enabled the **vibration motor**, and `white:torch` enabled the **rear flashlight**!
 
 ### Driver 2: SM5703 Battery Fuel Gauge ([`drivers/sm5703_fg.c`](../drivers/sm5703_fg.c))
 - **Address**: `0x71` on `i2c-fg`.
@@ -66,9 +67,9 @@ Three chips had **no driver in `linux-msm89x7`**, so we audited their registers 
 
 ---
 
-## 5.4 Three Classic Systems Bugs We Caught & Fixed
+## 5.4 Four Classic Systems Bugs We Caught & Fixed
 
-These three real bugs are textbook Computer Science lessons—worth studying carefully!
+These four real bugs are textbook Computer Science lessons—worth studying carefully!
 
 ### Real Bug #6: Negative Return Value Confused with `-errno` (`sm5703_fg.c`)
 - **Symptom in `dmesg`**:
@@ -111,6 +112,13 @@ These three real bugs are textbook Computer Science lessons—worth studying car
 ### Real Bug #8: Hidden Power Dependencies & Upside-Down Accelerometer Axes
 1. **STK3013 didn't show up at all on first attempt**: Checking `drivers/iio/light/stk3310.c` showed the upstream driver doesn't call `regulator_get()` at all. Setting `regulator-boot-on; regulator-always-on;` on `sm5703_ldo1` (2.8 V sensor VDD) and `pm8937_l17` (2.8 V IR LED) powered the chip before `stk3310_probe()` ran.
 2. **Accelerometer orientation (`mount-matrix`)**: Downstream `k2hh` negated Z, and `st_accel` raw axes were inverted relative to `iio-sensor-proxy`. Adding a standard 3×3 `mount-matrix` (`-1, 0, 0 / 0, -1, 0 / 0, 0, -1`) in the Device Tree fixed screen auto-rotation cleanly without touching driver code.
+
+### Real Bug #9: I2C Repeated-START vs. Separate STOP Transactions (`abov_a96t316.c`)
+- **Symptom**: `abov_a96t316` probed with `fw=0x00` and fired **0 interrupts** when tapping the capacitive Back and Recents keys.
+- **Root Cause Analysis**: Comparing our driver against Samsung's downstream `abov_tk_t316.c` exposed two subtle hardware requirements of the ABOV 8051 microcontroller:
+  1. **Boot time**: After enabling its 2.8 V rail (`GPIO 95`), the MCU takes **~150 ms** to boot its firmware — our initial 60 ms delay queried it while it was still in reset!
+  2. **I2C framing**: Standard `i2c_smbus_read_byte_data()` sends `[START | addr+W | reg | REPEATED-START | addr+R | byte | STOP]`. The ABOV firmware only responds reliably to **two separate single-message transactions** with an explicit `STOP` in between: first `i2c_transfer(write reg + STOP)`, then `i2c_transfer(read byte + STOP)`.
+- **Verification**: Updating `ABOV_RESET_DELAY_MS` to `150` and splitting the I2C read immediately returned **`fw=0x0b`** and fired live `KEY_BACK` / `KEY_APPSELECT` interrupts on every tap!
 
 ---
 

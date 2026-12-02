@@ -37,21 +37,22 @@ By working through this course, you will understand how modern mobile computers 
 |---|---|---|
 | **Bootloader (`lk2nd`)** | Working (PR [#790](https://github.com/msm8916-mainline/lk2nd/pull/790)) | [`patches/lk2nd-j2y18lte.patch`](../patches/lk2nd-j2y18lte.patch) |
 | **CPU, RAM, eMMC, microSD** | Working | 4× Cortex-A53 (`aarch64`), 1443 MiB RAM, HS400 eMMC, microSD (`dts/msm8917-samsung-j2y18lte.dts`) |
-| **Display & Backlight** | Working | [`drivers/panel-samsung-ea8061s-ams498qv01.c`](../drivers/panel-samsung-ea8061s-ams498qv01.c) (540×960 Super AMOLED + 45-step AID dimming) |
-| **GPU (Adreno 308)** | Working | `msm` DRM + Freedreno (`a300_pm4.fw` / `a300_pfp.fw`), accelerates Wayland (`phoc`) |
+| **Display** | Working (dimming WIP) | [`drivers/panel-samsung-ea8061s-ams498qv01.c`](../drivers/panel-samsung-ea8061s-ams498qv01.c) (540×960 Super AMOLED) |
+| **GPU (Adreno 308)** | Working | `msm` DRM + Freedreno (`a300_pm4.fw` / `a300_pfp.fw`), accelerates Wayland (`phoc`) & `libcamera` debayering |
 | **Touchscreen (`IST3038H`)** | Working (fixed upstream bug!) | [`patches/imagis-ist3038h-burst-coord.patch`](../patches/imagis-ist3038h-burst-coord.patch) |
-| **Capacitive Touchkeys** | Working | [`drivers/abov_a96t316.c`](../drivers/abov_a96t316.c) (Recents & Back keys) |
+| **Capacitive Touchkeys** | Working | [`drivers/abov_a96t316.c`](../drivers/abov_a96t316.c) (`fw=0x0b`, Recents & Back keys) |
 | **Physical Keys & Haptics** | Working | Power, Vol±, Home + `regulator-haptic` vibration motor |
-| **SM5703 PMIC & Battery** | Working | [`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c), [`drivers/sm5703_fg.c`](../drivers/sm5703_fg.c), upstream `sm5703-muic` |
-| **Sensors & Front Flash** | Working | `st,lis2hh12` accelerometer (with `mount-matrix`), `sensortek,stk3013` prox/light, `kinetic,ktd2692` flash |
+| **SM5703 PMIC, Torch & Battery** | Working | [`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c) (6 rails + `white:torch` rear flashlight), [`drivers/sm5703_fg.c`](../drivers/sm5703_fg.c), upstream `sm5703-muic` |
+| **Sensors & Front Flash** | Working | `st,lis2hh12` accelerometer (with `mount-matrix`), `sensortek,stk3013` prox/light, `kinetic,ktd2692` front selfie LED |
+| **Rear Camera (`HI-846`)** | Working (fixed upstream bug!) | `qcom-camss` + `hi846` ([`patches/hi846-fix-streaming-and-4lane.patch`](../patches/hi846-fix-streaming-and-4lane.patch)), `1632×1224@30fps` in `libcamera`, Megapixels & GNOME Snapshot |
 | **Wi-Fi & Bluetooth** | Working | `wcn36xx` (`wlan0`) + `btqcomsmd` (`hci0`) via `remoteproc1` |
-| **Audio & Cellular Modem** | Booting & Detected | QDSP6 `adsp` ALSA sound card (`samsung-j2y18lte`) + Hexagon LTE modem (`qrtr://0`) |
-| **Standalone OS & Storage** | Working | postmarketOS Edge Phosh (895 packages) on merged `p45` (256 MiB `/boot`) + `p46` (14.12 GiB `/`) |
-| **Open Student Projects** | Open | SM5703 charger/rear-flash drivers, ALSA UCM2 mixer tuning, cameras (`camss`), Codeberg/pmaports upstreaming |
+| **Audio & Cellular Modem** | Working | QDSP6 `adsp` ALSA UCM2 audio (`pmos/ucm2/`) + Hexagon LTE modem (`qrtr0` / `wwan0` / `ModemManager` / `q6voiced`) + `calls` & `chatty` |
+| **Standalone OS & Storage** | Working | postmarketOS Edge Phosh on merged `p45` (256 MiB `/boot`) + `p46` (14.12 GiB `/`) |
+| **Open Student Projects** | Open | Display dimming, `s2idle` suspend/resume, SM5703 charger/MFD, front 5 MP `S5K5E3YX` + 8 MP/AF, upstreaming |
 
 ---
 
-## Course Syllabus (8 Modules)
+## Course Syllabus (9 Modules)
 
 | Module | Topic | Key Artifacts & Logs |
 |---|---|---|
@@ -59,10 +60,11 @@ By working through this course, you will understand how modern mobile computers 
 | **[Module 2](02-bootloader-lk2nd.md)** | Secondary Bootloaders (`lk2nd`) & Safe Chainloading | [`patches/lk2nd-j2y18lte.patch`](../patches/lk2nd-j2y18lte.patch) |
 | **[Module 3](03-first-kernel-boot-and-debugging.md)** | Cross-Compiling Linux `7.1.3`, Device Trees & USB Shell Bring-up | [`initramfs/init`](../initramfs/init), [`docs/dmesg-first-boot-7.1.3.log`](../docs/dmesg-first-boot-7.1.3.log) |
 | **[Module 4](04-display-and-gpu.md)** | Display Pipelines, MIPI-DSI & Writing a DRM Panel Driver | [`drivers/panel-samsung-ea8061s-ams498qv01.c`](../drivers/panel-samsung-ea8061s-ams498qv01.c), [`docs/dmesg-display-bringup-7.1.3.log`](../docs/dmesg-display-bringup-7.1.3.log) |
-| **[Module 5](05-i2c-pmic-input-and-kernel-debugging.md)** | I2C Buses, PMIC/Battery/Touch Drivers & Real Kernel Bug Hunting | [`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c), [`drivers/sm5703_fg.c`](../drivers/sm5703_fg.c), [`drivers/abov_a96t316.c`](../drivers/abov_a96t316.c), [`patches/imagis-ist3038h-burst-coord.patch`](../patches/imagis-ist3038h-burst-coord.patch) |
+| **[Module 5](05-i2c-pmic-input-and-kernel-debugging.md)** | I2C Buses, PMIC/Torch/Battery/Touch Drivers & Real Kernel Bug Hunting | [`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c), [`drivers/sm5703_fg.c`](../drivers/sm5703_fg.c), [`drivers/abov_a96t316.c`](../drivers/abov_a96t316.c), [`patches/imagis-ist3038h-burst-coord.patch`](../patches/imagis-ist3038h-burst-coord.patch) |
 | **[Module 6](06-heterogeneous-socs-remoteproc-and-radios.md)** | Heterogeneous SoCs: Remoteproc, TrustZone PIL, Wi-Fi, BT, Audio & Modem | [`dts/msm8917-samsung-j2y18lte.dts`](../dts/msm8917-samsung-j2y18lte.dts), [`docs/dmesg-full-hardware-7.1.3.log`](../docs/dmesg-full-hardware-7.1.3.log) |
 | **[Module 7](07-storage-and-postmarketos-install.md)** | Safe GPT Repartitioning & Standalone postmarketOS Edge Phosh | [`pmos/`](../pmos/) |
-| **[Module 8](08-reproduction-and-capstone-projects.md)** | Complete Reproduction Cookbook & Student Capstone Projects | [`scripts/build-and-pack.sh`](../scripts/build-and-pack.sh) |
+| **[Module 8](08-reproduction-and-capstone-projects.md)** | Complete Reproduction Cookbook & Student Capstone Projects | [`scripts/build-and-pack.sh`](../scripts/build-and-pack.sh), [`scripts/deploy-to-device.sh`](../scripts/deploy-to-device.sh) |
+| **[Module 9](09-cameras-mipi-csi2-and-v4l2.md)** | Camera Subsystems, MIPI-CSI2, V4L2 Pipelines & Upstream Bug Hunting | [`patches/hi846-fix-streaming-and-4lane.patch`](../patches/hi846-fix-streaming-and-4lane.patch), [`pmos/megapixels/samsung,j2y18lte.conf`](../pmos/megapixels/samsung,j2y18lte.conf) |
 
 ---
 
@@ -80,3 +82,7 @@ By working through this course, you will understand how modern mobile computers 
 - **Remoteproc & PIL**: Linux's **Remote Processor** framework, which loads firmware blobs into co-processors (DSP/modem/Wi-Fi) and asks TrustZone's **Peripheral Image Loader (PIL)** to authenticate and release them from reset.
 - **GPT (GUID Partition Table)**: The table at the start (and backup at the end) of flash storage describing where every partition begins and ends in 512-byte sectors.
 - **Initramfs**: A tiny compressed root filesystem loaded into RAM alongside the kernel so Linux can mount real disks or bring up a rescue shell before touching internal storage.
+- **MIPI-CSI2 & CAMSS**: High-speed serial interface carrying raw pixel frames from a camera sensor into Qualcomm's **Camera Subsystem (`CAMSS`)** (`CSIPHY -> CSID -> ISPIF -> VFE`).
+- **CCI (Camera Control Interface)**: Dedicated Qualcomm I2C controller inside the camera block used to talk to camera sensors, EEPROMs, and autofocus actuators.
+- **V4L2 & Media Controller**: Linux's **Video4Linux2** subsystem for cameras; Media Controller exposes the graph of hardware subdevices (`/dev/media0`, `/dev/v4l-subdev*`) feeding a capture node (`/dev/video0`).
+- **Bayer Pattern & Debayering**: Camera sensors record one color channel per pixel (e.g., `GBRG` 10-bit raw); **debayering** (performed here by `libcamera` on the Adreno 308 GPU or by Megapixels) reconstructs full RGB pixels.
