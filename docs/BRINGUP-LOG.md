@@ -22,3 +22,28 @@
      - USB RNDIS interface up (`172.16.42.1`), IPv6 ping `0.855 ms`.
      - Screen turned solid blue/purple (proving Linux initialized display/clocks; `simple-framebuffer` pixel format/stride or unused MDSS clock gating — will be resolved cleanly by native `EA8061S_AMS498QV01` DRM panel driver).
    - Replaced missing `telnetd` with `nc -l -p 2323 -e /bin/sh` in `initramfs/init` and repacked `boot-alpine-7.1.3.img` for next boot.
+
+
+## 2026-12-02 — Full Hardware Bring-up on Mainline Linux `7.1.3` (`arm64`)
+
+1. **First Live Shell & `dmesg` (`docs/dmesg-first-boot-7.1.3.log`)**:
+   - Connected over USB RNDIS (`172.16.42.1:2323`). Verified 4× Cortex-A53 (`0x410fd034`), 1443 MiB RAM, PM8937 SPMI + 20 RPM regulators, eMMC HS400 (`QE66MB 14.7 GiB`, `p1`–`p48`), microSD slot, `ramoops@86000000`.
+   - Added static USB gadget MAC (`02:5a:25:01:00:01` / `02:5a:25:01:00:02`) + permanent host NetworkManager profile `j2y-usb`. Verified hands-free reboot from Linux back into `lk2nd` Fastboot.
+2. **Native Display & Adreno 308 GPU (`drivers/panel-samsung-ea8061s-ams498qv01.c`, `docs/dmesg-display-bringup-7.1.3.log`)**:
+   - Authored native DRM panel driver for Samsung `EA8061S_AMS498QV01` (540×960 Super AMOLED, 2 DSI lanes, HS-mode init + `0x29` Display ON, 45-step AID backlight table, reset GPIO 60, `vdd_lcd_3p0` GPIO 64).
+   - Wired `&mdss`, `&mdss_dsi0`, `&mdss_dsi0_phy` (LDO mode), and `&gpu` (Adreno 308).
+   - Verified live on screen: crisp full-color Tux penguins + 67×60 Linux console on `540x960` Super AMOLED with zero DSI errors.
+3. **Touch, Touchkeys, SM5703 PMIC/MUIC/Fuel Gauge, Vibrator, Sensors & Front Flash**:
+   - Wired upstream `imagis,ist3038h` touchscreen (`78b7000.i2c` @ `0x50`, IRQ 65, PWR GPIO 91) -> `/dev/input/event4`.
+   - Wired upstream `siliconmitus,sm5703-muic` (`i2c-gpio` 16/17 @ `0x25`, IRQ 28) -> real `USB=1/SDP=1` cable detection; switched `&usb` and `&usb_hs_phy` off dummy extcon onto `&muic`.
+   - Authored `drivers/sm5703-regulator.c` (`0x49`, id `0x01`, 6 rails), `drivers/sm5703_fg.c` (`0x71`, id `0x000a`, live `capacity=70%`, `4.250V`, `current_now`, `temp`, `Charging`), and `drivers/abov_a96t316.c` (`0x20`, Recents/Back touchkeys).
+   - Wired `regulator-haptic` vibration motor (`sm5703_ldo2`), `st,lis2hh12` 3-axis accelerometer (`7af6000.i2c` @ `0x1d`), `sensortek,stk3013` proximity + ambient light (`0x48`, powered by `sm5703_ldo1` + `pm8937_l17`), and `kinetic,ktd2692` front LED flash (GPIO 40).
+4. **Wi-Fi, Bluetooth, QDSP6 Audio, GPU Firmware & LTE Modem (`docs/dmesg-full-hardware-7.1.3.log`)**:
+   - Backed up `/etc/firmware/` from `/dev/mmcblk0p45` (`a300_pfp.fw`, `a300_pm4.fw`, `WCNSS_qcom_wlan_nv.bin`) to `../backup/firmware-system/` prior to any future partition changes.
+   - Wired `msm8937-qdsp6.dtsi`, `&wcnss`/`&wcnss_iris` (`qcom,wcn3620`), `&wcd_codec`/`&sound`, `&adsp` (`adsp_mem` `0x1800000`), `&modem` (`mpss_mem` `0x5a00000`), `&bam_dmux`, and `&venus`.
+   - Mounted `/dev/mmcblk0p42` (`modem`) and `/dev/mmcblk0p43` (`apnhlos`) read-only -> **ALL THREE Qualcomm remoteprocs running** (`adsp`, `wcnss`, `modem`):
+     - Adreno 308 GPU (`a300_pm4.fw` + `a300_pfp.fw` loaded)
+     - Wi-Fi `wlan0` (`wcn36xx`, MAC `02:00:ae:3c:cc:e2`)
+     - Bluetooth `hci0` (`btqcomsmd`)
+     - ALSA sound card `0 [samsungj2y18lte]` + Headset Jack (`input6`)
+     - Hexagon QDSP6 LTE Modem (`4080000.remoteproc` running)

@@ -1,0 +1,119 @@
+diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
+index 0e344cb9d..2bba85242 100644
+--- a/arch/arm64/boot/dts/qcom/Makefile
++++ b/arch/arm64/boot/dts/qcom/Makefile
+@@ -119,6 +119,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-yiming-uz801v3.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= msm8917-huawei-agassi.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= msm8917-lenovo-tbx304x.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= msm8917-motorola-nora.dtb
++dtb-$(CONFIG_ARCH_QCOM)	+= msm8917-samsung-j2y18lte.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= msm8917-xiaomi-riva.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= msm8917-xiaomi-rolex.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= msm8917-xiaomi-tiare.dtb
+diff --git a/drivers/gpu/drm/panel/msm8916-generated/Kconfig b/drivers/gpu/drm/panel/msm8916-generated/Kconfig
+index 5dd3292b3..aefb26cbb 100644
+--- a/drivers/gpu/drm/panel/msm8916-generated/Kconfig
++++ b/drivers/gpu/drm/panel/msm8916-generated/Kconfig
+@@ -109,6 +109,10 @@ config DRM_PANEL_SAMSUNG_EA8061_AMS549BU19
+ 	tristate "Samsung EA8061 AMS549BU19"
+ 	default DRM_PANEL_MSM8916_GENERATED
+ 
++config DRM_PANEL_SAMSUNG_EA8061S_AMS498QV01
++	tristate "Samsung EA8061S AMS498QV01"
++	default DRM_PANEL_MSM8916_GENERATED
++
+ config DRM_PANEL_SAMSUNG_EA8061V_AMS497EE01
+ 	tristate "Samsung EA8061V AMS497EE01"
+ 	default DRM_PANEL_MSM8916_GENERATED
+diff --git a/drivers/gpu/drm/panel/msm8916-generated/Makefile b/drivers/gpu/drm/panel/msm8916-generated/Makefile
+index 642983369..f9fff49c2 100644
+--- a/drivers/gpu/drm/panel/msm8916-generated/Makefile
++++ b/drivers/gpu/drm/panel/msm8916-generated/Makefile
+@@ -24,6 +24,7 @@ obj-$(CONFIG_DRM_PANEL_MOTOROLA_SURNIA_BOE) += panel-motorola-surnia-boe.o
+ obj-$(CONFIG_DRM_PANEL_MOTOROLA_SURNIA_INX) += panel-motorola-surnia-inx.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_EA8061_AMS549BU19_ID400418) += panel-samsung-ea8061-ams549bu19-id400418.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_EA8061_AMS549BU19) += panel-samsung-ea8061-ams549bu19.o
++obj-$(CONFIG_DRM_PANEL_SAMSUNG_EA8061S_AMS498QV01) += panel-samsung-ea8061s-ams498qv01.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_EA8061V_AMS497EE01) += panel-samsung-ea8061v-ams497ee01.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_HX8389C_GH9607501A) += panel-samsung-hx8389c-gh9607501a.o
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_NT51017_B4P096WX5VP09) += panel-samsung-nt51017-b4p096wx5vp09.o
+diff --git a/drivers/input/keyboard/Kconfig b/drivers/input/keyboard/Kconfig
+index 9d1019ba0..6995ad2ff 100644
+--- a/drivers/input/keyboard/Kconfig
++++ b/drivers/input/keyboard/Kconfig
+@@ -806,4 +806,11 @@ config KEYBOARD_CYPRESS_SF
+ 	  To compile this driver as a module, choose M here: the
+ 	  module will be called cypress-sf.
+ 
++config KEYBOARD_ABOV_A96T316
++	tristate "ABOV A96T316AU capacitive touchkey support"
++	depends on I2C
++	help
++	  Say Y here to enable support for ABOV A96T316AU capacitive
++	  touchkeys used on Samsung Galaxy J2 Pro 2018 (j2y18lte).
++
+ endif
+diff --git a/drivers/input/keyboard/Makefile b/drivers/input/keyboard/Makefile
+index 60bb7baf8..35bb0f0cb 100644
+--- a/drivers/input/keyboard/Makefile
++++ b/drivers/input/keyboard/Makefile
+@@ -70,4 +70,5 @@ obj-$(CONFIG_KEYBOARD_TC3589X)		+= tc3589x-keypad.o
+ obj-$(CONFIG_KEYBOARD_TEGRA)		+= tegra-kbc.o
+ obj-$(CONFIG_KEYBOARD_TM2_TOUCHKEY)	+= tm2-touchkey.o
+ obj-$(CONFIG_KEYBOARD_TWL4030)		+= twl4030_keypad.o
++obj-$(CONFIG_KEYBOARD_ABOV_A96T316)	+= abov_a96t316.o
+ obj-$(CONFIG_KEYBOARD_XTKBD)		+= xtkbd.o
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index abd0e4a63..c267e72d6 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -1196,4 +1196,11 @@ config MACSMC_POWER
+ 
+ 	  Say Y or M here if you have an Apple Silicon based Mac.
+ 
++config FUEL_GAUGE_SM5703
++	tristate "Silicon Mitus SM5703 Battery Fuel Gauge"
++	depends on I2C
++	help
++	  Say Y here to enable support for the Silicon Mitus SM5703
++	  battery fuel gauge.
++
+ endif # POWER_SUPPLY
+diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
+index 1cf0339f5..6c4c186bc 100644
+--- a/drivers/power/supply/Makefile
++++ b/drivers/power/supply/Makefile
+@@ -136,3 +136,4 @@ obj-$(CONFIG_CHARGER_QCOM_SMB2)	+= qcom_smbx.o
+ obj-$(CONFIG_FUEL_GAUGE_MM8013)	+= mm8013.o
+ obj-$(CONFIG_MACSMC_POWER)	+= macsmc-power.o
+ obj-$(CONFIG_CHARGER_MAX77759)	+= max77759_charger.o
++obj-$(CONFIG_FUEL_GAUGE_SM5703)	+= sm5703_fg.o
+diff --git a/drivers/regulator/Kconfig b/drivers/regulator/Kconfig
+index 87554ab92..9791c67cc 100644
+--- a/drivers/regulator/Kconfig
++++ b/drivers/regulator/Kconfig
+@@ -1888,4 +1888,12 @@ config REGULATOR_QCOM_LABIBB
+ 	  boost regulator and IBB can be used as a negative boost regulator
+ 	  for LCD display panel.
+ 
++config REGULATOR_SM5703
++	tristate "Silicon Mitus SM5703 PMIC Regulators"
++	depends on I2C
++	select REGMAP_I2C
++	help
++	  This driver provides support for the voltage regulators on the
++	  Silicon Mitus SM5703 PMIC.
++
+ endif
+diff --git a/drivers/regulator/Makefile b/drivers/regulator/Makefile
+index 35639f311..0c1769adc 100644
+--- a/drivers/regulator/Makefile
++++ b/drivers/regulator/Makefile
+@@ -216,6 +216,7 @@ obj-$(CONFIG_REGULATOR_WM831X) += wm831x-isink.o
+ obj-$(CONFIG_REGULATOR_WM831X) += wm831x-ldo.o
+ obj-$(CONFIG_REGULATOR_WM8350) += wm8350-regulator.o
+ obj-$(CONFIG_REGULATOR_WM8400) += wm8400-regulator.o
++obj-$(CONFIG_REGULATOR_SM5703) += sm5703-regulator.o
+ obj-$(CONFIG_REGULATOR_WM8994) += wm8994-regulator.o
+ 
+ ccflags-$(CONFIG_REGULATOR_DEBUG) += -DDEBUG

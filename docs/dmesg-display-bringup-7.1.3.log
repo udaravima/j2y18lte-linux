@@ -1,0 +1,276 @@
+[    0.000000] Booting Linux on physical CPU 0x0000000100 [0x410fd034]
+[    0.000000] Linux version 7.1.3-msm89x7+ (fire310w@sandbox) (aarch64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0, GNU ld (GNU Binutils for Ubuntu) 2.46) #4 SMP PREEMPT Tue Dec  1 23:19:17 +0530 2026
+[    0.000000] KASLR enabled
+[    0.000000] random: crng init done
+[    0.000000] Machine model: Samsung Galaxy J2 Pro 2018 (SM-J250Y)
+[    0.000000] efi: UEFI not found.
+[    0.000000] OF: reserved mem: 0x0000000086300000..0x00000000863fffff (1024 KiB) nomap non-reusable smem@86300000
+[    0.000000] OF: reserved mem: 0x0000000086400000..0x00000000867fffff (4096 KiB) nomap non-reusable reserved@86400000
+[    0.000000] OF: reserved mem: 0x0000000092100000..0x000000009227ffff (1536 KiB) nomap non-reusable rmtfs@92100000
+[    0.000000] OF: reserved mem: 0x0000000084300000..0x0000000084ffffff (13312 KiB) nomap non-reusable tz-apps@84300000
+[    0.000000] OF: reserved mem: 0x0000000085000000..0x0000000085ffffff (16384 KiB) nomap non-reusable sec-debug@85000000
+[    0.000000] OF: reserved mem: 0x0000000086000000..0x00000000860fffff (1024 KiB) map non-reusable ramoops@86000000
+[    0.000000] OF: reserved mem: 0x00000000a8000000..0x00000000a82fffff (3072 KiB) nomap non-reusable memory@a8000000
+[    0.000000] cma: Reserved 16 MiB at 0x00000000eec00000
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.0 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: MIGRATE_INFO_TYPE not supported.
+[    0.000000] psci: SMC Calling Convention v1.0
+[    0.000000] psci: OSI mode supported.
+[    0.000000] psci: [Firmware Bug]: failed to set PC mode: -1
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000080000000-0x00000000efffffff]
+[    0.000000]   DMA32    empty
+[    0.000000]   Normal   empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000080000000-0x00000000842fffff]
+[    0.000000]   node   0: [mem 0x0000000084300000-0x0000000085ffffff]
+[    0.000000]   node   0: [mem 0x0000000086000000-0x00000000862fffff]
+[    0.000000]   node   0: [mem 0x0000000086300000-0x00000000867fffff]
+[    0.000000]   node   0: [mem 0x0000000086800000-0x00000000920fffff]
+[    0.000000]   node   0: [mem 0x0000000092100000-0x000000009227ffff]
+[    0.000000]   node   0: [mem 0x0000000092280000-0x00000000a7ffffff]
+[    0.000000]   node   0: [mem 0x00000000a8000000-0x00000000a82fffff]
+[    0.000000]   node   0: [mem 0x00000000a8300000-0x00000000afffffff]
+[    0.000000]   node   0: [mem 0x00000000c0000000-0x00000000efffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000080000000-0x00000000efffffff]
+[    0.000000] percpu: Embedded 34 pages/cpu s102360 r8192 d28712 u139264
+[    0.000000] pcpu-alloc: s102360 r8192 d28712 u139264 alloc=34*4096
+[    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 
+[    0.000000] Detected VIPT I-cache on CPU0
+[    0.000000] CPU features: kernel page table isolation forced ON by KASLR
+[    0.000000] CPU features: detected: Kernel page table isolation (KPTI)
+[    0.000000] CPU features: detected: ARM erratum 845719
+[    0.000000] alternatives: applying boot alternatives
+[    0.000000] Kernel command line: console=tty0 fbcon=nodefer loglevel=7
+[    0.000000] printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+[    0.000000] Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 1MB
+[    0.000000] software IO TLB: area num 4.
+[    0.000000] software IO TLB: SWIOTLB bounce buffer size roundup to 2MB
+[    0.000000] software IO TLB: mapped [mem 0x00000000ecf00000-0x00000000ed100000] (2MB)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 393216
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+[    0.000000] ftrace: allocating 45017 entries in 176 pages
+[    0.000000] ftrace: allocated 176 pages with 3 groups
+[    0.000000] rcu: Preemptible hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU event tracing is enabled.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=8 to nr_cpu_ids=4.
+[    0.000000] 	Trampoline variant of Tasks RCU enabled.
+[    0.000000] 	Rude variant of Tasks RCU enabled.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 30 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=4
+[    0.000000] RCU Tasks: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+[    0.000000] RCU Tasks Rude: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+[    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+[    0.000000] Root IRQ handler: gic_handle_irq
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] arch_timer: cp15 timer running at 19.20MHz (virt).
+[    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.000001] sched_clock: 56 bits at 19MHz, resolution 52ns, wraps every 4398046511078ns
+[    0.000286] Console: colour dummy device 80x25
+[    0.000301] printk: legacy console [tty0] enabled
+[    0.001233] Calibrating delay loop (skipped), value calculated using timer frequency.. 38.00 BogoMIPS (lpj=64000)
+[    0.001270] pid_max: default: 32768 minimum: 301
+[    0.001463] Yama: becoming mindful.
+[    0.001876] LSM support for eBPF active
+[    0.002020] Mount-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+[    0.002060] Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+[    0.002416] VFS: Finished mounting rootfs on nullfs
+[    0.004981] rcu: Hierarchical SRCU implementation.
+[    0.005013] rcu: 	Max phase no-delay instances is 1000.
+[    0.005334] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+[    0.006823] EFI services will not be available.
+[    0.007146] smp: Bringing up secondary CPUs ...
+[    0.008070] Detected VIPT I-cache on CPU1
+[    0.008247] CPU1: Booted secondary processor 0x0000000101 [0x410fd034]
+[    0.009171] Detected VIPT I-cache on CPU2
+[    0.009322] CPU2: Booted secondary processor 0x0000000102 [0x410fd034]
+[    0.010226] Detected VIPT I-cache on CPU3
+[    0.010376] CPU3: Booted secondary processor 0x0000000103 [0x410fd034]
+[    0.010510] smp: Brought up 1 node, 4 CPUs
+[    0.010606] SMP: Total of 4 processors activated.
+[    0.010623] CPU: All CPU(s) started at EL1
+[    0.010650] CPU features: detected: 32-bit EL0 Support
+[    0.010668] CPU features: detected: 32-bit EL1 Support
+[    0.010687] CPU features: detected: CRC32 instructions
+[    0.010711] CPU features: detected: PMUv3
+[    0.010774] alternatives: applying system-wide alternatives
+[    0.012307] Memory: 1449036K/1572864K available (14784K kernel code, 2014K rwdata, 4368K rodata, 2048K init, 444K bss, 101824K reserved, 16384K cma-reserved)
+[    0.013134] devtmpfs: initialized
+[    0.025316] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 6370867519511994 ns
+[    0.025383] posixtimers hash table entries: 2048 (order: 3, 32768 bytes, linear)
+[    0.025469] futex hash table entries: 1024 (65536 bytes on 1 NUMA nodes, total 64 KiB, linear).
+[    0.025927] 2G module region forced by RANDOMIZE_MODULE_REGION_FULL
+[    0.025953] 0 pages in range for non-PLT usage
+[    0.025959] 518304 pages in range for PLT usage
+[    0.027232] DMI: not present or invalid.
+[    0.029972] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.031207] DMA: preallocated 256 KiB GFP_KERNEL|GFP_DMA pool for atomic allocations
+[    0.031280] audit: initializing netlink subsys (disabled)
+[    0.031550] audit: type=2000 audit(0.029:1): state=initialized audit_enabled=0 res=1
+[    0.032849] thermal_sys: Registered thermal governor 'step_wise'
+[    0.032922] cpuidle: using governor menu
+[    0.033136] NET: Registered PF_QIPCRTR protocol family
+[    0.033324] hw-breakpoint: found 6 breakpoint and 4 watchpoint registers.
+[    0.033493] ASID allocator initialised with 32768 entries
+[    0.035312] pstore: Using crash dump compression: deflate
+[    0.035345] printk: legacy console [ramoops-1] enabled
+[    0.036083] pstore: Registered ramoops as persistent store backend
+[    0.036111] ramoops: using 0x100000@0x86000000, ecc: 0
+[    0.044859] /soc@0/clock-controller@1800000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/phy@1a94a00
+[    0.044976] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.045058] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0
+[    0.045129] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    0.045264] /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.045339] /soc@0/display-subsystem@1a00000/phy@1a94a00: Fixed dependency cycle(s) with /soc@0/clock-controller@1800000
+[    0.050463] /soc@0/clock-controller@1800000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/phy@1a94a00
+[    0.055082] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.055172] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0
+[    0.055233] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    0.055328] /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.061696] HugeTLB: registered 1.00 GiB page size, pre-allocated 0 pages
+[    0.061742] HugeTLB: 0 KiB vmemmap can be freed for a 1.00 GiB page
+[    0.061769] HugeTLB: registered 32.0 MiB page size, pre-allocated 0 pages
+[    0.061793] HugeTLB: 0 KiB vmemmap can be freed for a 32.0 MiB page
+[    0.061819] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    0.061842] HugeTLB: 0 KiB vmemmap can be freed for a 2.00 MiB page
+[    0.061868] HugeTLB: registered 64.0 KiB page size, pre-allocated 0 pages
+[    0.061892] HugeTLB: 0 KiB vmemmap can be freed for a 64.0 KiB page
+[    0.064642] iommu: Default domain type: Translated
+[    0.064687] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.069261] SCSI subsystem initialized
+[    0.069481] usbcore: registered new interface driver usbfs
+[    0.069578] usbcore: registered new interface driver hub
+[    0.069653] usbcore: registered new device driver usb
+[    0.069938] pps_core: LinuxPPS API ver. 1 registered
+[    0.069964] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.070014] PTP clock support registered
+[    0.070354] qcom_scm: convention: smc arm 64
+[    0.071278] Advanced Linux Sound Architecture Driver Initialized.
+[    0.072677] clocksource: Switched to clocksource arch_sys_counter
+[    0.073260] VFS: Disk quotas dquot_6.6.0
+[    0.073309] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    0.083460] NET: Registered PF_INET protocol family
+[    0.083665] IP idents hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.085924] tcp_listen_portaddr_hash hash table entries: 1024 (order: 2, 16384 bytes, linear)
+[    0.085985] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.086053] TCP established hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    0.086237] TCP bind hash table entries: 16384 (order: 7, 524288 bytes, linear)
+[    0.086800] TCP: Hash tables configured (established 16384 bind 16384)
+[    0.086948] UDP hash table entries: 1024 (order: 4, 65536 bytes, linear)
+[    0.087191] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.087544] Unpacking initramfs...
+[    0.092783] kvm [1]: HYP mode not available
+[    0.094096] Initialise system trusted keyrings
+[    0.094378] workingset: timestamp_bits=46 (anon: 42) max_order=19 bucket_order=0 (anon: 0)
+[    0.171600] Key type asymmetric registered
+[    0.171652] Asymmetric key parser 'x509' registered
+[    0.171790] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 242)
+[    0.172106] io scheduler mq-deadline registered
+[    0.172136] io scheduler kyber registered
+[    0.172203] io scheduler bfq registered
+[    0.175884] ledtrig-cpu: registered to indicate activity on CPUs
+[    0.184952] msm_serial: driver initialized
+[    0.185341] qcom-iommu soc@0:iommu@1e20000: iommu sec: pgtable size: 135168
+[    0.190487] platform 1d00000.venus: Adding to iommu group 0
+[    0.192346] platform 1c00000.gpu: Adding to iommu group 1
+[    0.220058] platform 1a01000.display-controller: Adding to iommu group 2
+[    0.220339] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.221149] /soc@0/display-subsystem@1a00000/display-controller@1a01000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.221284] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0
+[    0.221347] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/display-controller@1a01000
+[    0.221655] /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.234139] loop: module loaded
+[    0.234759] zram: Added device: zram0
+[    0.235498] spmi_pmic_arb 200f000.spmi: PMIC arbiter version v2 (0x20010000)
+[    0.245887] rtc-pm8xxx 200f000.spmi:pmic@0:rtc@6000: registered as rtc0
+[    0.245983] rtc-pm8xxx 200f000.spmi:pmic@0:rtc@6000: setting system clock to 1970-01-20T09:06:42 UTC (1674402)
+[    0.248746] input: pm8941_pwrkey as /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:pwrkey/input/input0
+[    0.250518] input: pm8941_resin as /devices/platform/soc@0/200f000.spmi/spmi-0/0-00/200f000.spmi:pmic@0:pon@800/200f000.spmi:pmic@0:pon@800:resin/input/input1
+[    0.253118] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[    0.255501] clocksource: arch_mmio_counter: mask: 0xffffffffffffff max_cycles: 0x46d987e47, max_idle_ns: 440795202767 ns
+[    0.255565] arch-timer-mmio b120000.timer: mmio timer running at 19.20MHz (virt)
+[    0.256036] hid: raw HID events driver (C) Jiri Kosina
+[    0.256165] usbcore: registered new interface driver usbhid
+[    0.256192] usbhid: USB HID core driver
+[    0.262128] hw perfevents: enabled with armv8_cortex_a53 PMU driver, 7 (0,8000003f) counters available
+[    0.266285] NET: Registered PF_INET6 protocol family
+[    0.267353] Segment Routing with IPv6
+[    0.267432] In-situ OAM (IOAM) with IPv6
+[    0.267519] NET: Registered PF_PACKET protocol family
+[    0.267565] Key type dns_resolver registered
+[    0.278178] registered taskstats version 1
+[    0.278388] Loading compiled-in X.509 certificates
+[    0.310757] Freeing initrd memory: 3760K
+[    0.320277] Loaded X.509 cert 'Build time autogenerated kernel key: a72637853ae3522b65d02b99266ccaea0e0d8998'
+[    0.345780]  remoteproc:smd-edge: mbox_request_channel: can't parse "mboxes" property
+[    0.356143] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.356208] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.356247] qcom-smsm smsm: mbox_request_channel: can't parse "mboxes" property
+[    0.369284] cpufreq: cpufreq_policy_online: CPU0: Running at unlisted initial frequency: 799999 kHz, changing to: 960000 kHz
+[    0.372653] s1: Bringing 0uV into 1000000-1000000uV
+[    0.373144] s3: Bringing 0uV into 1300000-1300000uV
+[    0.373444] s4: Bringing 0uV into 2050000-2050000uV
+[    0.373652] l2: Bringing 0uV into 1200000-1200000uV
+[    0.373831] l5: Bringing 0uV into 1800000-1800000uV
+[    0.373925] sdhci_msm 7864900.mmc: Got CD GPIO
+[    0.374018] l6: Bringing 0uV into 1800000-1800000uV
+[    0.374289] l7: Bringing 0uV into 1800000-1800000uV
+[    0.374527] l8: Bringing 0uV into 2850000-2850000uV
+[    0.374750] l9: Bringing 0uV into 3000000-3000000uV
+[    0.374979] l10: Bringing 0uV into 2800000-2800000uV
+[    0.375197] l11: Bringing 0uV into 2950000-2950000uV
+[    0.375371] l12: Bringing 0uV into 1800000-1800000uV
+[    0.375586] l13: Bringing 0uV into 3075000-3075000uV
+[    0.375740] l14: Bringing 0uV into 1800000-1800000uV
+[    0.375907] l15: Bringing 0uV into 1800000-1800000uV
+[    0.376251] l16: Bringing 0uV into 1800000-1800000uV
+[    0.376495] l17: Bringing 0uV into 2800000-2800000uV
+[    0.376889] l19: Bringing 0uV into 1225000-1225000uV
+[    0.377179] l22: Bringing 0uV into 2800000-2800000uV
+[    0.377395] l23: Bringing 0uV into 1200000-1200000uV
+[    0.377716] sdhci_msm 7864900.mmc: Got CD GPIO
+[    0.383430] /soc@0/display-subsystem@1a00000/dsi@1a94000: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0
+[    0.383587] /soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0: Fixed dependency cycle(s) with /soc@0/display-subsystem@1a00000/dsi@1a94000
+[    0.384355] msm_dpu 1a01000.display-controller: bound 1a94000.dsi (ops 0xffffb11857d95fa8)
+[    0.385167] adreno 1c00000.gpu: supply vdd not found, using dummy regulator
+[    0.385483] adreno 1c00000.gpu: supply vddcx not found, using dummy regulator
+[    0.387646] msm_dpu 1a01000.display-controller: bound 1c00000.gpu (ops 0xffffb11857d64e08)
+[    0.388418] [drm:dpu_kms_hw_init:1168] dpu hardware revision:0x100f0000
+[    0.389807] [drm] Initialized msm 1.13.0 for 1a01000.display-controller on minor 0
+[    0.390048] msm_dpu 1a01000.display-controller: Direct firmware load for qcom/a300_pm4.fw failed with error -2
+[    0.390074] msm_dpu 1a01000.display-controller: [drm:adreno_request_fw] *ERROR* failed to load a300_pm4.fw
+[    0.415364] mmc0: SDHCI controller on 7824900.mmc [7824900.mmc] using ADMA 64-bit
+[    0.415880] mmc1: SDHCI controller on 7864900.mmc [7864900.mmc] using ADMA 64-bit
+[    0.490850] mmc0: new HS400 MMC card at address 0001
+[    0.491626] mmcblk0: mmc0:0001 QE66MB 14.7 GiB
+[    0.495391]  mmcblk0: p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31 p32 p33 p34 p35 p36 p37 p38 p39 p40 p41 p42 p43 p44 p45 p46 p47 p48
+[    0.501912] mmcblk0boot0: mmc0:0001 QE66MB 4.00 MiB
+[    0.503701] mmcblk0boot1: mmc0:0001 QE66MB 4.00 MiB
+[    0.505340] mmcblk0rpmb: mmc0:0001 QE66MB 16.0 MiB, chardev (237:0)
+[    0.767315] fb0: sys_fillrect: framebuffer is not in virtual address space.
+[    0.767392] fb0: sys_imageblit: framebuffer is not in virtual address space.
+[    0.802635] Console: switching to colour frame buffer device 67x60
+[    0.884733] msm_dpu 1a01000.display-controller: [drm] fb0: msmdrmfb frame buffer device
+[    0.900887] input: GPIO Buttons as /devices/platform/gpio-keys/input/input2
+[    0.901300] clk: Disabling unused clocks
+[    0.901611] PM: genpd: Disabling unused power domains
+[    0.902784] ALSA device list:
+[    0.902819]   No soundcards found.
+[    0.907109] Freeing unused kernel memory: 2048K
+[    0.907310] Run /init as init process
+[    0.907353]   with arguments:
+[    0.907362]     /init
+[    0.907370]   with environment:
+[    0.907376]     HOME=/
+[    0.907383]     TERM=linux
+[    0.984636] configfs-gadget.g1 gadget.0: HOST MAC 02:5a:25:01:00:01
+[    0.986864] configfs-gadget.g1 gadget.0: MAC 02:5a:25:01:00:02
+[   11.146560] gcc-msm8917 1800000.clock-controller: sync_state() pending due to e3000.rng
+[   11.148725] gcc-msm8917 1800000.clock-controller: sync_state() pending due to 1d00000.venus
