@@ -42,7 +42,7 @@ if [ -n "$SSH_TARGET" ]; then
     scp -q $SSH_OPTS "$IMAGE" "$SSH_TARGET:/tmp/j2y-vmlinuz"
     scp -q $SSH_OPTS "$DTB" "$SSH_TARGET:/tmp/j2y.dtb"
     tar -C "$REPO/pmos" -cf - \
-        extlinux.conf j2y-remoteproc 90-j2y-backlight.rules 05-j2y-firmware.start ucm2 \
+        extlinux.conf j2y-remoteproc 90-j2y-backlight.rules 05-j2y-firmware.start ucm2 megapixels \
         | ssh $SSH_OPTS "$SSH_TARGET" 'cat > /tmp/j2y-pmos.tar'
 
     echo "[2/3] Installing onto /boot and / (requires sudo password on device)..."
@@ -50,7 +50,7 @@ if [ -n "$SSH_TARGET" ]; then
         set -e
         cp /boot/vmlinuz /boot/vmlinuz.bak 2>/dev/null || true
         cp /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb.bak 2>/dev/null || true
-        mkdir -p /boot/dtbs/qcom /boot/extlinux /mnt/modem /mnt/apnhlos
+        mkdir -p /boot/dtbs/qcom /boot/extlinux /mnt/modem /mnt/apnhlos /usr/share/megapixels/config
         cp /tmp/j2y-vmlinuz /boot/vmlinuz
         cp /tmp/j2y.dtb /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb
         mkdir -p /tmp/j2y-pmos && tar -xf /tmp/j2y-pmos.tar -C /tmp/j2y-pmos
@@ -60,6 +60,7 @@ if [ -n "$SSH_TARGET" ]; then
         ln -sf /dev/null /etc/udev/rules.d/20-imagis-input.rules
         cp /tmp/j2y-pmos/05-j2y-firmware.start /etc/local.d/ && chmod +x /etc/local.d/05-j2y-firmware.start
         cp -a /tmp/j2y-pmos/ucm2/* /usr/share/alsa/ucm2/
+        cp -a /tmp/j2y-pmos/megapixels/* /usr/share/megapixels/config/
         ln -sf samsung-j2y18lte.conf /usr/share/alsa/ucm2/conf.d/samsung-j2y18lt/samsung-j2y18lt.conf
         if [ -f /etc/init.d/msm-modem-wwan-port ]; then
             sed -i \"s|/usr/libexec/msm-modem-uim-selection|/usr/libexec/msm-modem-wwan-port|g\" /etc/init.d/msm-modem-wwan-port
@@ -83,6 +84,7 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
     mkdir -p "$TARGET_ROOT/mnt/modem" "$TARGET_ROOT/mnt/apnhlos" \
              "$TARGET_ROOT/etc/init.d" "$TARGET_ROOT/etc/local.d" \
              "$TARGET_ROOT/etc/udev/rules.d" "$TARGET_ROOT/usr/share/alsa/ucm2" \
+             "$TARGET_ROOT/usr/share/megapixels/config" \
              "$TARGET_ROOT/usr/lib/firmware/qcom" "$TARGET_ROOT/usr/lib/firmware/wlan/prima"
     cp "$REPO/pmos/j2y-remoteproc" "$TARGET_ROOT/etc/init.d/j2y-remoteproc"
     chmod +x "$TARGET_ROOT/etc/init.d/j2y-remoteproc"
@@ -92,6 +94,7 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
     ln -sf /dev/null "$TARGET_ROOT/etc/udev/rules.d/20-imagis-input.rules"
     cp "$REPO/pmos/deviceinfo" "$TARGET_ROOT/etc/deviceinfo"
     cp -a "$REPO/pmos/ucm2/"* "$TARGET_ROOT/usr/share/alsa/ucm2/"
+    cp -a "$REPO/pmos/megapixels/"* "$TARGET_ROOT/usr/share/megapixels/config/"
     ln -sf samsung-j2y18lte.conf "$TARGET_ROOT/usr/share/alsa/ucm2/conf.d/samsung-j2y18lt/samsung-j2y18lt.conf"
 
     if [ -d "$MODOUT/lib/modules" ]; then

@@ -101,8 +101,8 @@ adb shell "mke2fs -t ext4 -L pmOS_root /dev/block/mmcblk0p46"
 ## 6. Install postmarketOS Edge Phosh & Apply Device Overlay
 
 1. Boot the Alpine live USB-RNDIS image (`fastboot boot ../boot-alpine-7.1.3.img`), connect over USB (`172.16.42.1:2323`), and mount `p46` → `/mnt/root` and `p45` → `/mnt/root/boot`.
-2. Bootstrap Alpine Edge + postmarketOS Edge repositories into `/mnt/root` using `apk.static --root /mnt/root --initdb` and install the core Phosh stack (`postmarketos-base`, `postmarketos-ui-phosh`, `phrog`, `phosh-osk-stevia`, `calls`, `chatty`, `networkmanager`, `modemmanager`, `rmtfs`, `q6voiced`, `iio-sensor-proxy`, `alsa-ucm-conf`, `openssh-server-pam`, `sudo`, `zram-init`, etc. — see `tmp/list-of-packages.list` for the exact installed set).
-3. Deploy the kernel, DTB, modules, backed-up firmware, UCM2 audio, `j2y-remoteproc`, `fstab`, `extlinux.conf`, udev rules (including masking `20-imagis-input.rules`), and `msm-modem-wwan-port` fix using:
+2. Bootstrap Alpine Edge + postmarketOS Edge repositories into `/mnt/root` using `apk.static --root /mnt/root --initdb` and install the core Phosh stack (`postmarketos-base`, `postmarketos-ui-phosh`, `phrog`, `phosh-osk-stevia`, `calls`, `chatty`, `megapixels`, `snapshot`, `libcamera-tools`, `libcamera-ipa`, `libcamera-gstreamer`, `v4l-utils`, `networkmanager`, `modemmanager`, `rmtfs`, `q6voiced`, `iio-sensor-proxy`, `alsa-ucm-conf`, `openssh-server-pam`, `sudo`, `zram-init`, etc. — see `tmp/list-of-packages.list` for the exact installed set).
+3. Deploy the kernel, DTB, modules, backed-up firmware, UCM2 audio, Megapixels camera config (`samsung,j2y18lte.conf`), `j2y-remoteproc`, `fstab`, `extlinux.conf`, udev rules (including masking `20-imagis-input.rules`), and `msm-modem-wwan-port` fix using:
    ```bash
    ./scripts/deploy-to-device.sh --root /mnt/root --boot /mnt/root/boot \
      --firmware-dir ../backup/firmware-system
