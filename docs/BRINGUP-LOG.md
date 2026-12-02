@@ -58,3 +58,11 @@
    - **Verified standalone boot directly from eMMC via `lk2nd` `extlinux.conf`**:
      - `phoc` Wayland compositor + Adreno 308 GPU (`a300_pm4/pfp`) + `phrog`/Phosh running on `DSI-1` (`540x960`).
      - Wi-Fi scanning live (`wlan0`), Bluetooth (`hci0`), ALSA audio (`samsung-j2y18lte`), QRTR cellular modem (`qrtr://0`), ZRAM zstd swap (1966 MiB), and USB NCM SSH (`172.16.42.1`).
+
+## Touchscreen fix (IST3038H)
+
+Symptom: Phrog keypad visible but taps did nothing. evdev showed BTN_TOUCH down/up and tracking IDs, but no ABS_MT_POSITION_X/Y.
+
+Cause: mainline `imagis.c` read coordinates from plain HIB address `0xB00B0108`, which on IST3038H returns a stale value (`0x81021108`, x=33 y=264). The Samsung driver reads it with the burst-access bit (BIT 27, `0xB80B0108`).
+
+Fix: `patches/imagis-ist3038h-burst-coord.patch` (adds `IST3038H_BURST_ACCESS`, sets `protocol_b`). Verified: PIN unlock works on Phrog.
