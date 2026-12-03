@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Server Mode
+GenericName=Headless Server Dashboard
+Comment=Stop GUI to free RAM and show lightweight AMOLED status monitor
+Exec=sh -c 'setsid /usr/local/bin/j2y-server-mode on >/dev/null 2>&1 </dev/null &'
+Icon=computer-symbolic
+Terminal=false
+Categories=System;Utility;
+Keywords=server;headless;ram;monitor;gui;phosh;
+StartupNotify=false

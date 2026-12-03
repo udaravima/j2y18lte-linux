@@ -119,7 +119,29 @@ adb shell "mke2fs -t ext4 -L pmOS_root /dev/block/mmcblk0p46"
 
 ## 7. Updating an Already-Running Device Over SSH
 
-To push a rebuilt kernel, DTB, UCM2 profile, or OpenRC scripts directly to a running J2Y over Wi-Fi or USB SSH:
+To push a rebuilt kernel, DTB, UCM2 profile, Megapixels config, Server Mode scripts, or OpenRC scripts directly to a running J2Y over Wi-Fi or USB SSH:
 ```bash
 ./scripts/deploy-to-device.sh --ssh user@192.168.11.230
 ```
+
+---
+
+## 8. Server Mode (Single-Trigger GUI-Off & AMOLED Status Monitor)
+
+`deploy-to-device.sh` installs `server-mode` (`/usr/local/bin/j2y-server-mode`) along with a **Server Mode** launcher icon in Phosh and a passwordless `sudoers` rule (`/etc/sudoers.d/zz-j2y-server-mode`).
+
+- **Enter Server Mode** (stops `greetd`/Phosh + desktop daemons, frees **~550 MiB** of RAM leaving **~900+ MiB available**, keeps SSH/Wi-Fi/USB/firewall/swap intact, and launches a ~2 MiB AMOLED console dashboard on `/dev/tty8` under `elogind-inhibit`):
+  - Tap **Server Mode** in the Phosh app grid, or run `server-mode on` (or `server-mode on --blank` to start with the AMOLED screen off).
+- **Hardware keys while in Server Mode**:
+  - **Power (short press)**: Toggle AMOLED screen ON / OFF (does not power off the phone).
+  - **Vol+ / Vol-**: Toggle between **Full** (CPU/RAM/Battery/Disk/Net/Listening Ports/Top Processes) and **Minimal** status view.
+  - **Hold Home (2 s)**: Exit Server Mode and restore Phosh GUI on `tty7`.
+- **CLI triggers** (no `sudo` password prompt):
+  ```bash
+  server-mode toggle              # Switch GUI <-> Server Mode
+  server-mode on [--blank]        # Stop GUI, free RAM, show status dashboard
+  server-mode off                 # Stop dashboard and restore Phosh GUI
+  server-mode screen [on|off|toggle]
+  server-mode view                # Toggle Full / Minimal dashboard view
+  server-mode status              # Show current mode, RAM, and IPs
+  ```

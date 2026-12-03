@@ -1,0 +1,96 @@
+#!/bin/sh
+# j2y-key-listener: Lightweight hardware key handler for Server Mode
+#   Power (short press) -> Toggle AMOLED screen blank/unblank
+#   Vol+ / Vol-         -> Toggle full / minimal status view (and wake screen)
+#   Hold Home (2 sec)   -> Exit Server Mode and restore Phosh GUI
+
+STATE_DIR="/run/j2y-server-mode"
+CTL="/usr/local/bin/j2y-server-mode"
+
+mkdir -p "$STATE_DIR"
+echo $$ > "$STATE_DIR/key.pid"
+
+find_event_dev() {
+	want="$1"
+	for p in /sys/class/input/event*/device/name; do
+		[ -r "$p" ] || continue
+		if [ "$(cat "$p" 2>/dev/null)" = "$want" ]; then
+			ev="$(basename "$(dirname "$(dirname "$p")")")"
+			echo "/dev/input/$ev"
+			return
+		fi
+	done
+}
+
+# Watch one evdev node (aarch64 struct input_event = 24 bytes:
+# 8B tv_sec, 8B tv_usec, 2B type, 2B code, 4B value)
+watch_dev() {
+	dev="$1"
+	[ -r "$dev" ] || return
+	last_pwr=0
+	while [ -f "$STATE_DIR/active" ]; do
+		ev="$(dd if="$dev" bs=24 count=1 2>/dev/null | od -An -tu2 2>/dev/null | tr -s ' ')"
+		[ -n "$ev" ] || { sleep 0.5; continue; }
+		# Fields 9=type, 10=code, 11=val_lo
+		set -- $ev
+		[ $# -ge 11 ] || continue
+		etype="$9"
+		shift 9
+		ecode="$1"
+		eval_lo="$2"
+
+		# Only handle EV_KEY (type == 1)
+		[ "$etype" = "1" ] || continue
+
+		case "$ecode:$eval_lo" in
+			116:1)
+				# KEY_POWER press (1s debounce)
+				now="$(date +%s)"
+				if [ $((now - last_pwr)) -ge 1 ]; then
+					last_pwr="$now"
+					"$CTL" screen toggle >/dev/null 2>&1 &
+				fi
+				;;
+			115:1|114:1)
+				# KEY_VOLUMEUP / KEY_VOLUMEDOWN press
+				"$CTL" view >/dev/null 2>&1 &
+				;;
+			172:1)
+				# KEY_HOMEPAGE press -> start 2s hold timer
+				touch "$STATE_DIR/home_down"
+				(
+					sleep 2
+					if [ -f "$STATE_DIR/home_down" ] && [ -f "$STATE_DIR/active" ]; then
+						rm -f "$STATE_DIR/home_down"
+						"$CTL" off >/dev/null 2>&1
+					fi
+				) &
+				;;
+			172:0)
+				# KEY_HOMEPAGE release -> cancel hold timer
+				rm -f "$STATE_DIR/home_down"
+				;;
+		esac
+	done
+}
+
+PIDS=""
+for name in "pm8941_pwrkey" "pm8941_resin" "GPIO Buttons"; do
+	dev="$(find_event_dev "$name")"
+	if [ -n "$dev" ]; then
+		watch_dev "$dev" &
+		PIDS="$PIDS $!"
+	fi
+done
+
+cleanup() {
+	for p in $PIDS; do
+		pkill -TERM -P "$p" 2>/dev/null || true
+		kill -TERM "$p" 2>/dev/null || true
+	done
+	rm -f "$STATE_DIR/home_down"
+	exit 0
+}
+
+trap cleanup TERM INT
+wait

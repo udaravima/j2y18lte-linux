@@ -1,0 +1,2 @@
+# Allow wheel group users to toggle Server Mode without a password prompt
+%wheel ALL=(root) NOPASSWD: /usr/local/bin/j2y-server-mode

@@ -1,0 +1,448 @@
+#!/bin/sh
+# j2y-server-mode: Single-trigger GUI-off / RAM-saving server mode for SM-J250Y (j2y18lte)
+#
+# Usage:
+#   server-mode [toggle|on|off|status|screen [on|off|toggle]|view]
+#   server-mode on [--blank] [--keep-modem]
+#
+# Stops Phosh/greetd and desktop-only services to free ~500-700+ MiB of RAM,
+# keeping SSH, Wi-Fi, USB networking, firewall, and swap intact, while displaying
+# an ultra-lightweight AMOLED system monitor on /dev/tty8.
+set -eu
+
+STATE_DIR="/run/j2y-server-mode"
+LOCK_DIR="$STATE_DIR/lock"
+MONITOR_BIN="/usr/local/libexec/j2y-status-monitor"
+KEY_BIN="/usr/local/libexec/j2y-key-listener"
+TTY_NUM=8
+TTY_DEV="/dev/tty$TTY_NUM"
+GUI_VT=7
+FONT_FILE="/usr/share/consolefonts/ter-124b.psf.gz"
+
+# Desktop/mobile-only OpenRC services safe to stop in server mode
+DESKTOP_SERVICES="
+iio-sensor-proxy
+apk-polkit-server
+sleep-inhibitor
+openrc-settingsd
+bluetooth
+modem-gnss
+q6voiced
+"
+
+# Optional cellular modem daemon stopped only with --stop-modem
+MODEM_SERVICES="
+modemmanager
+"
+
+# GUI / desktop user daemons that may linger outside the greetd session
+GUI_PROCS="
+phosh
+phoc
+Xwayland
+phosh-osk-stevia
+gnome-calls
+chatty
+goa-daemon
+goa-identity-service
+evolution-source-registry
+evolution-addressbook-factory
+evolution-calendar-factory
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+xdg-desktop-portal-gnome
+xdg-desktop-portal-wlr
+xdg-permission-store
+pulseaudio
+feedbackd
+gnome-session-binary
+gnome-keyring-daemon
+udiskie
+obexd
+mmsdtng
+geoclue
+callaudiod
+at-spi-bus-launcher
+at-spi2-registryd
+dconf-service
+gvfsd
+gvfsd-fuse
+gvfs-udisks2-volume-monitor
+gvfs-mtp-volume-monitor
+gvfs-gphoto2-volume-monitor
+gvfs-goa-volume-monitor
+accounts-daemon
+upowerd
+udisksd
+gsd-a11y-settings
+gsd-color
+gsd-datetime
+gsd-housekeeping
+gsd-keyboard
+gsd-media-keys
+gsd-power
+gsd-print-notifications
+gsd-printer
+gsd-rfkill
+gsd-screensaver-proxy
+gsd-sharing
+gsd-smartcard
+gsd-sound
+gsd-usb-protection
+gsd-wacom
+gsd-wwan
+gsd-xsettings
+"
+
+# Auto-elevate via sudoers rule if invoked as regular user
+if [ "$(id -u)" -ne 0 ]; then
+	if command -v sudo >/dev/null 2>&1; then
+		exec sudo -n /usr/local/bin/j2y-server-mode "$@" 2>/dev/null || \
+			exec sudo /usr/local/bin/j2y-server-mode "$@"
+	fi
+	echo "j2y-server-mode: must run as root" >&2
+	exit 1
+fi
+
+is_active() {
+	[ -f "$STATE_DIR/active" ]
+}
+
+acquire_lock() {
+	mkdir -p "$STATE_DIR"
+	i=0
+	while ! mkdir "$LOCK_DIR" 2>/dev/null; do
+		i=$((i + 1))
+		if [ "$i" -ge 50 ]; then
+			# Stale lock check
+			rm -rf "$LOCK_DIR"
+			mkdir "$LOCK_DIR" 2>/dev/null || exit 1
+			break
+		fi
+		sleep 0.1
+	done
+	trap 'rm -rf "$LOCK_DIR"' EXIT
+}
+
+set_screen() {
+	action="$1"
+	cur="$(cat /sys/class/graphics/fb0/blank 2>/dev/null || echo 0)"
+	case "$action" in
+		off|blank)
+			echo 1 > "$STATE_DIR/blanked" 2>/dev/null || true
+			# Clear TTY to pure black before blanking AMOLED
+			printf '\033[H\033[2J' > "$TTY_DEV" 2>/dev/null || true
+			echo 1 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+			;;
+		on|unblank)
+			echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+			rm -f "$STATE_DIR/blanked"
+			# Signal monitor to redraw immediately
+			if [ -f "$STATE_DIR/monitor.pid" ]; then
+				kill -USR1 "$(cat "$STATE_DIR/monitor.pid")" 2>/dev/null || true
+			fi
+			;;
+		toggle)
+			if [ -f "$STATE_DIR/blanked" ] || [ "$cur" != "0" ]; then
+				set_screen on
+			else
+				set_screen off
+			fi
+			;;
+		*)
+			echo "Usage: server-mode screen [on|off|toggle]" >&2
+			exit 1
+			;;
+	esac
+}
+
+toggle_view() {
+	mkdir -p "$STATE_DIR"
+	cur="$(cat "$STATE_DIR/view" 2>/dev/null || echo full)"
+	if [ "$cur" = "minimal" ]; then
+		echo "full" > "$STATE_DIR/view"
+	else
+		echo "minimal" > "$STATE_DIR/view"
+	fi
+	# Wake screen if blanked so user sees the view switch
+	if [ -f "$STATE_DIR/blanked" ]; then
+		set_screen on
+	elif [ -f "$STATE_DIR/monitor.pid" ]; then
+		kill -USR1 "$(cat "$STATE_DIR/monitor.pid")" 2>/dev/null || true
+	fi
+}
+
+stop_daemons() {
+	if [ -f "$STATE_DIR/key.pid" ]; then
+		kpid="$(cat "$STATE_DIR/key.pid" 2>/dev/null || true)"
+		if [ -n "$kpid" ]; then
+			pkill -TERM -P "$kpid" 2>/dev/null || true
+			kill -TERM "$kpid" 2>/dev/null || true
+		fi
+		rm -f "$STATE_DIR/key.pid"
+	fi
+	if [ -f "$STATE_DIR/monitor.pid" ]; then
+		mpid="$(cat "$STATE_DIR/monitor.pid" 2>/dev/null || true)"
+		if [ -n "$mpid" ]; then
+			pkill -TERM -P "$mpid" 2>/dev/null || true
+			kill -TERM "$mpid" 2>/dev/null || true
+		fi
+		rm -f "$STATE_DIR/monitor.pid"
+	fi
+	if [ -f "$STATE_DIR/inhibit.pid" ]; then
+		ipid="$(cat "$STATE_DIR/inhibit.pid" 2>/dev/null || true)"
+		if [ -n "$ipid" ]; then
+			kill -TERM "$ipid" 2>/dev/null || true
+		fi
+		rm -f "$STATE_DIR/inhibit.pid"
+	fi
+}
+
+do_on() {
+	START_BLANK=0
+	STOP_MODEM=0
+	for arg in "$@"; do
+		case "$arg" in
+			--blank|--headless) START_BLANK=1 ;;
+			--stop-modem) STOP_MODEM=1 ;;
+		esac
+	done
+
+	acquire_lock
+
+	# Escape current elogind session cgroup so terminating Phosh never kills us
+	echo $$ > /sys/fs/cgroup/cgroup.procs 2>/dev/null || true
+	trap '' HUP
+
+	if is_active; then
+		echo "Server mode is already active."
+		[ "$START_BLANK" -eq 1 ] && set_screen off
+		return 0
+	fi
+
+	rm -f "$STATE_DIR/stopped-services" "$STATE_DIR/blanked"
+	touch "$STATE_DIR/stopped-services"
+	echo "full" > "$STATE_DIR/view"
+
+	# Save current kernel printk level and quiet console noise
+	if [ -r /proc/sys/kernel/printk ]; then
+		awk '{print $1}' /proc/sys/kernel/printk > "$STATE_DIR/saved-printk" 2>/dev/null || true
+		dmesg -n 2 2>/dev/null || true
+	fi
+
+	# 1. Stop greetd (Wayland / Phosh / Phrog display manager)
+	if rc-service greetd status >/dev/null 2>&1; then
+		rc-service greetd stop >/dev/null 2>&1 || true
+		echo "greetd" >> "$STATE_DIR/stopped-services"
+	fi
+
+	# 2. Terminate graphical elogind sessions (never touch sshd sessions!)
+	if command -v loginctl >/dev/null 2>&1; then
+		for sid in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+			svc="$(loginctl show-session "$sid" -p Service --value 2>/dev/null || true)"
+			stype="$(loginctl show-session "$sid" -p Type --value 2>/dev/null || true)"
+			if [ "$svc" = "greetd" ] || [ "$stype" = "wayland" ] || [ "$stype" = "x11" ]; then
+				loginctl terminate-session "$sid" >/dev/null 2>&1 || true
+			fi
+		done
+	fi
+
+	# 3. Stop OpenRC user session (user.user) if running
+	if rc-service user.user status >/dev/null 2>&1; then
+		rc-service user.user stop >/dev/null 2>&1 || true
+		echo "user.user" >> "$STATE_DIR/stopped-services"
+	fi
+
+	# 4. Stop desktop-only OpenRC services (recording each so off restores them)
+	STOP_LIST="$DESKTOP_SERVICES"
+	if [ "$STOP_MODEM" -eq 1 ]; then
+		STOP_LIST="$STOP_LIST $MODEM_SERVICES"
+	fi
+	for svc in $STOP_LIST; do
+		if [ -x "/etc/init.d/$svc" ] && rc-service "$svc" status >/dev/null 2>&1; then
+			rc-service "$svc" stop >/dev/null 2>&1 || true
+			echo "$svc" >> "$STATE_DIR/stopped-services"
+		fi
+	done
+
+	# 5. Clean up any lingering GUI / desktop D-Bus daemons (never touch sshd/user servers)
+	# Truncate names to 15 chars to match Linux /proc/<pid>/comm length
+	sleep 1
+	for proc in $GUI_PROCS; do
+		comm="$(printf '%.15s' "$proc")"
+		pkill -TERM -x "$comm" 2>/dev/null || true
+	done
+	sleep 1
+	for proc in $GUI_PROCS; do
+		comm="$(printf '%.15s' "$proc")"
+		pkill -KILL -x "$comm" 2>/dev/null || true
+	done
+
+	# Terminate any remaining greetd user processes
+	pkill -KILL -u greetd 2>/dev/null || true
+
+	# Drop page caches so reclaimed RAM is immediately reflected
+	sync
+	echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+
+	# 6. Prepare framebuffer console on tty8
+	chvt "$TTY_NUM" 2>/dev/null || true
+	echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+	echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null || true
+	if [ -f "$FONT_FILE" ] && command -v setfont >/dev/null 2>&1; then
+		setfont -C "$TTY_DEV" "$FONT_FILE" 2>/dev/null || true
+	fi
+	setterm -blank 0 -powersave off -cursor off > "$TTY_DEV" 2>/dev/null || true
+	printf '\033[?25l\033[40m\033[2J\033[H' > "$TTY_DEV" 2>/dev/null || true
+
+	# 7. Launch status monitor & hardware key listener under elogind power-key/sleep inhibit
+	touch "$STATE_DIR/active"
+	if command -v elogind-inhibit >/dev/null 2>&1; then
+		setsid elogind-inhibit \
+			--what=handle-power-key:sleep:idle \
+			--who="j2y-server-mode" \
+			--why="Server mode active" \
+			--mode=block \
+			"$MONITOR_BIN" "$TTY_DEV" >/dev/null 2>&1 < /dev/null &
+		echo $! > "$STATE_DIR/inhibit.pid"
+	else
+		setsid "$MONITOR_BIN" "$TTY_DEV" >/dev/null 2>&1 < /dev/null &
+		echo $! > "$STATE_DIR/monitor.pid"
+	fi
+
+	if [ -x "$KEY_BIN" ]; then
+		setsid "$KEY_BIN" >/dev/null 2>&1 < /dev/null &
+		echo $! > "$STATE_DIR/key.pid"
+	fi
+
+	if [ "$START_BLANK" -eq 1 ]; then
+		sleep 0.5
+		set_screen off
+	fi
+
+	avail="$(awk '/^MemAvailable:/{printf "%d", $2/1024}' /proc/meminfo)"
+	total="$(awk '/^MemTotal:/{printf "%d", $2/1024}' /proc/meminfo)"
+	echo "Server mode ENABLED. RAM available: ${avail}/${total} MiB (dashboard on $TTY_DEV)."
+}
+
+do_off() {
+	acquire_lock
+
+	# Escape any session cgroup
+	echo $$ > /sys/fs/cgroup/cgroup.procs 2>/dev/null || true
+
+	if ! is_active; then
+		echo "Server mode is not active (GUI mode)."
+		return 0
+	fi
+
+	# Show transition banner on screen
+	echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+	printf '\033[40m\033[2J\033[H\n  \033[1;36mReturning to Phosh GUI...\033[0m\n' > "$TTY_DEV" 2>/dev/null || true
+
+	# 1. Stop monitor, key listener, and elogind inhibitor
+	stop_daemons
+	rm -f "$STATE_DIR/active" "$STATE_DIR/blanked" "$STATE_DIR/home_down"
+
+	# Restore console cursor and kernel printk level
+	echo 1 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null || true
+	printf '\033[?25h' > "$TTY_DEV" 2>/dev/null || true
+	if [ -f "$STATE_DIR/saved-printk" ]; then
+		dmesg -n "$(cat "$STATE_DIR/saved-printk")" 2>/dev/null || true
+		rm -f "$STATE_DIR/saved-printk"
+	fi
+
+	# 2. Restart previously stopped services (reverse order, greetd last)
+	RESTORE_GREETD=0
+	if [ -f "$STATE_DIR/stopped-services" ]; then
+		for svc in $(awk '{a[NR]=$0} END{for(i=NR;i>=1;i--) print a[i]}' "$STATE_DIR/stopped-services"); do
+			if [ "$svc" = "greetd" ]; then
+				RESTORE_GREETD=1
+				continue
+			fi
+			if [ -x "/etc/init.d/$svc" ]; then
+				rc-service "$svc" start >/dev/null 2>&1 || true
+			fi
+		done
+		rm -f "$STATE_DIR/stopped-services"
+	else
+		RESTORE_GREETD=1
+	fi
+
+	# 3. Switch back to VT7 and start greetd (Phosh)
+	chvt "$GUI_VT" 2>/dev/null || true
+	if [ "$RESTORE_GREETD" -eq 1 ] && [ -x /etc/init.d/greetd ]; then
+		rc-service greetd start >/dev/null 2>&1 || true
+	fi
+
+	echo "Server mode DISABLED. Phosh GUI restored on tty${GUI_VT}."
+}
+
+do_status() {
+	avail="$(awk '/^MemAvailable:/{printf "%d", $2/1024}' /proc/meminfo)"
+	total="$(awk '/^MemTotal:/{printf "%d", $2/1024}' /proc/meminfo)"
+	used="$((total - avail))"
+	if is_active; then
+		screen="on"
+		[ -f "$STATE_DIR/blanked" ] && screen="blanked"
+		view="$(cat "$STATE_DIR/view" 2>/dev/null || echo full)"
+		echo "Mode:   SERVER (GUI stopped)"
+		echo "Screen: $screen (view: $view, tty: $TTY_DEV)"
+	else
+		echo "Mode:   GUI (Phosh / greetd)"
+	fi
+	echo "RAM:    ${used}/${total} MiB used (${avail} MiB available)"
+	echo "IPs:    $(ip -4 -o addr show scope global 2>/dev/null | awk '{print $2 "=" $4}' | tr '\n' ' ')"
+}
+
+CMD="${1:-toggle}"
+[ $# -gt 0 ] && shift
+
+case "$CMD" in
+	on|start|server)
+		do_on "$@"
+		;;
+	off|stop|gui)
+		do_off
+		;;
+	toggle)
+		if is_active; then
+			do_off
+		else
+			do_on "$@"
+		fi
+		;;
+	status)
+		do_status
+		;;
+	screen)
+		set_screen "${1:-toggle}"
+		;;
+	view)
+		toggle_view
+		;;
+	-h|--help|help)
+		cat <<'EOF'
+Usage: server-mode [command] [options]
+
+Commands:
+  toggle              Switch between GUI (Phosh) and Server Mode (default)
+  on [--blank] [--stop-modem]
+                      Stop GUI & desktop services, free RAM, start status display
+  off                 Stop status display and restart Phosh GUI
+  status              Show current mode, RAM usage, and IPs
+  screen [on|off|toggle]
+                      Blank or unblank the AMOLED screen in Server Mode
+  view                Toggle between full and minimal status display
+
+Hardware keys in Server Mode:
+  Power (short press) Toggle screen ON / OFF
+  Vol+ / Vol-         Switch full / minimal display view
+  Hold Home (2 sec)   Exit Server Mode and return to Phosh GUI
+EOF
+		;;
+	*)
+		echo "Unknown command: $CMD (try: server-mode --help)" >&2
+		exit 1
+		;;
+esac

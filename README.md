@@ -42,7 +42,7 @@ Want to learn *how* we investigated this phone, wrote four Linux kernel drivers,
 - `drivers/` — Authored mainline Linux `7.1.3` drivers (`panel-samsung-ea8061s-ams498qv01.c`, `sm5703-regulator.c`, `sm5703_fg.c`, `abov_a96t316.c`).
 - `dts/msm8917-samsung-j2y18lte.dts` — Mainline Linux `7.1.3` Device Tree for `SM-J250Y`.
 - `patches/` — Minimal patches against `msm8916-mainline/lk2nd` and `msm89x7-mainline/linux` (including `imagis-ist3038h-burst-coord.patch` and `hi846-fix-streaming-and-4lane.patch`).
-- `pmos/` — Standalone postmarketOS Edge Phosh configs (`extlinux.conf`, `fstab`, `j2y-remoteproc`, `ucm2/`, `megapixels/`, `deviceinfo`, `05-j2y-firmware.start`, `90-j2y-backlight.rules`).
+- `pmos/` — Standalone postmarketOS Edge Phosh configs (`extlinux.conf`, `fstab`, `j2y-remoteproc`, `ucm2/`, `megapixels/`, `server-mode/`, `deviceinfo`, `05-j2y-firmware.start`, `90-j2y-backlight.rules`).
 - `config/` — Kernel Kconfig fragment (on top of `pmaports` `config-postmarketos-qcom-msm89x7.aarch64`) and persisted `pmbootstrap.cfg`.
 - `initramfs/init` — Live Alpine 3.21 `aarch64` USB-RNDIS (`172.16.42.1`) + `nc` shell (`port 2323`) init script.
 - `scripts/build-and-pack.sh` — Reproducible kernel + DTB + initramfs + `boot-alpine-7.1.3.img` build script.
