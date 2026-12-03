@@ -30,7 +30,6 @@ Before contributing code, logs, or documentation, please follow these non-negoti
 - Report broken links or missing steps when reproducing `docs/DEPLOY.md` on a fresh phone.
 
 ### Open Hardware & Capstone Projects (see `course/08-reproduction-and-capstone-projects.md`)
-- **Front 5 MP Camera (`Samsung S5K5E3YX`)**: Probe `0x10` on `cci_i2c1` (`CSIPHY1`), write a clean V4L2 subdev driver `s5k5e3yx.c`, and add `Front:` to `pmos/megapixels/samsung,j2y18lte.conf`.
 - **AMOLED Brightness Dimming (`EA8061S`)**: Test `bl_lpm` / `bl_long_f7` / ELVSS tables in `drivers/panel-samsung-ea8061s-ams498qv01.c`.
 - **Suspend / Resume (`s2idle`)**: Debug why resume hangs after 15 minutes of idle (hint: `no_console_suspend`, `pm_test`, `qcom-camss` / `ea8061s` / `wcn36xx` runtime PM).
 - **8 MP Full-Res Rear Camera & ZC535 Autofocus**: Verify 4-lane MIPI mode and V4L2 lens subdev at `0x0c`.

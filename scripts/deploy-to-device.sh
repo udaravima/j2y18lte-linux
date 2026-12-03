@@ -91,6 +91,10 @@ if [ -n "$SSH_TARGET" ]; then
         rc-update add cgroups default 2>/dev/null || true
         rc-update add local default 2>/dev/null || true
         # Enable PipeWire + WirePlumber user services so GNOME Camera (snapshot) sees libcamera
+        if [ -f /etc/user/init.d/wireplumber ]; then
+            sed -i \"s/^depends()/depend()/\" /etc/user/init.d/wireplumber
+            grep -q \"need pipewire\" /etc/user/init.d/wireplumber || sed -i \"s/^[[:space:]]*use dbus/\tneed pipewire\n\tuse dbus/\" /etc/user/init.d/wireplumber
+        fi
         if [ -d /home/user ] && [ -x /etc/user/init.d/pipewire ]; then
             mkdir -p /home/user/.config/rc/runlevels/default
             for svc in dbus pipewire wireplumber; do
@@ -149,6 +153,10 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
     for m in tun overlay; do
         grep -qx "$m" "$TARGET_ROOT/etc/modules" || echo "$m" >> "$TARGET_ROOT/etc/modules"
     done
+    if [ -f "$TARGET_ROOT/etc/user/init.d/wireplumber" ]; then
+        sed -i 's/^depends()/depend()/' "$TARGET_ROOT/etc/user/init.d/wireplumber"
+        grep -q "need pipewire" "$TARGET_ROOT/etc/user/init.d/wireplumber" || sed -i 's/^[[:space:]]*use dbus/\tneed pipewire\n\tuse dbus/' "$TARGET_ROOT/etc/user/init.d/wireplumber"
+    fi
     if [ -d "$TARGET_ROOT/home/user" ]; then
         mkdir -p "$TARGET_ROOT/home/user/.config/rc/runlevels/default"
         for svc in dbus pipewire wireplumber; do

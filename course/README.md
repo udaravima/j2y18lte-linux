@@ -44,11 +44,11 @@ By working through this course, you will understand how modern mobile computers 
 | **Physical Keys & Haptics** | Working | Power, Vol±, Home + `regulator-haptic` vibration motor |
 | **SM5703 PMIC, Torch & Battery** | Working | [`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c) (6 rails + `white:torch` rear flashlight), [`drivers/sm5703_fg.c`](../drivers/sm5703_fg.c), upstream `sm5703-muic` |
 | **Sensors & Front Flash** | Working | `st,lis2hh12` accelerometer (with `mount-matrix`), `sensortek,stk3013` prox/light, `kinetic,ktd2692` front selfie LED |
-| **Rear Camera (`HI-846`)** | Working (fixed upstream bug!) | `qcom-camss` + `hi846` ([`patches/hi846-fix-streaming-and-4lane.patch`](../patches/hi846-fix-streaming-and-4lane.patch)), `1632×1224@30fps` in `libcamera`, Megapixels & GNOME Snapshot |
+| **Cameras (`HI-846` + `S5K5E3YX`)** | **Both Working!** | Rear `hi846` ([`patches/hi846-fix-streaming-and-4lane.patch`](../patches/hi846-fix-streaming-and-4lane.patch)) + Front `s5k5e3yx` ([`drivers/s5k5e3yx.c`](../drivers/s5k5e3yx.c)) on `qcom-camss`, `libcamera`, PipeWire/`snapshot` & Megapixels |
 | **Wi-Fi & Bluetooth** | Working | `wcn36xx` (`wlan0`) + `btqcomsmd` (`hci0`) via `remoteproc1` |
 | **Audio & Cellular Modem** | Working | QDSP6 `adsp` ALSA UCM2 audio (`pmos/ucm2/`) + Hexagon LTE modem (`qrtr0` / `wwan0` / `ModemManager` / `q6voiced`) + `calls` & `chatty` |
 | **Standalone OS & Storage** | Working | postmarketOS Edge Phosh on merged `p45` (256 MiB `/boot`) + `p46` (14.12 GiB `/`) |
-| **Open Student Projects** | Open | Display dimming, `s2idle` suspend/resume, SM5703 charger/MFD, front 5 MP `S5K5E3YX` + 8 MP/AF, upstreaming |
+| **Open Student Projects** | Open | Display dimming, `s2idle` suspend/resume, SM5703 charger/MFD, 8 MP 4-lane rear + ZC535 AF, upstreaming |
 
 ---
 

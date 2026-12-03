@@ -31,7 +31,7 @@ Audited from live device (`dmesg`, `last_kmsg`, `getprop`, raw GPT, raw partitio
 | **Sensors** | **STMicro K2HH** accel (`0x1D`, IRQ=42) + **STK3013** prox (`0x48`, IRQ=43) | `blsp2` (`7af6000.i2c`, GPIO 22/23) | `st_accel` (`st,lis2hh12`), `stk3310` |
 | **Keys & Haptics** | Home=128, Vol+=127, Vol-/Pwr=PM8937 PON; ERM motor on SM5703 LDO2 (3.3V) | TLMM + SPMI | `gpio-keys`, `pm8941-pwrkey`, `regulator-haptic` |
 | **Storage** | **14.67 GiB Samsung eMMC `QE66MB`** (`7824900.sdhci`) + **microSD** (`7864900.sdhci`, CD=GPIO 67) | eMMC `l8`/`l5`; SD `l11`/`l12` | `sdhci-msm` |
-| **Cameras** | Rear **SK Hynix HI-846** 8 MP (`0x20`, chip ID `08 46`, ZC535 AF `0x0c`, EEPROM `0x58` `Y08QFKA00QM`) + Front **Samsung S5K5E3YX** 5 MP (`0x10`) + SM5703/KTD2692 flash | `cci_i2c0` (GPIO 29/30) / `cci_i2c1` (GPIO 31/32), `MCLK0`=GPIO 26 / `MCLK1`=GPIO 27, `RESET0`=GPIO 36 / `RESET1`=GPIO 38, `VIO`=GPIO 39, `VDIG`=GPIO 92, `VANA`=`pm8937_l22`, `VAF`=`pm8937_l10` | `qcom-camss` + `hi846` (`patches/hi846-fix-streaming-and-4lane.patch`) — Rear working (`1632×1224@30fps`); Front `s5k5e3yx` WIP |
+| **Cameras** | Rear **SK Hynix HI-846** 8 MP (`0x20`, chip ID `08 46`, ZC535 AF `0x0c`, EEPROM `0x58` `Y08QFKA00QM`) + Front **Samsung S5K5E3YX** 5 MP (`0x10`, chip ID `0x5e30`) + SM5703/KTD2692 flash | `cci_i2c0` (GPIO 29/30) / `cci_i2c1` (GPIO 31/32), `MCLK0`=GPIO 26 / `MCLK1`=GPIO 27, `RESET0`=GPIO 36 / `RESET1`=GPIO 38, `VIO`=GPIO 39, `VDIG`=GPIO 92, `VANA`=`pm8937_l22`, `VAF`=`pm8937_l10` | `qcom-camss` + `hi846` (`patches/hi846-fix-streaming-and-4lane.patch`) + custom `s5k5e3yx.c` (`drivers/s5k5e3yx.c`) — **Both Rear & Front working** (`libcamera`, PipeWire/`snapshot`, Megapixels) |
 
 ## 3. Reserved Memory Map (Rev04)
 - `tzapp_mem`: `0x84300000` (`0x00d00000`, 13 MiB)
