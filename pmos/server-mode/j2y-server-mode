@@ -158,12 +158,28 @@ set_screen() {
 
 toggle_view() {
 	mkdir -p "$STATE_DIR"
+	arg="${1:-next}"
 	cur="$(cat "$STATE_DIR/view" 2>/dev/null || echo full)"
-	if [ "$cur" = "minimal" ]; then
-		echo "full" > "$STATE_DIR/view"
-	else
-		echo "minimal" > "$STATE_DIR/view"
-	fi
+	case "$arg" in
+		full|ports|minimal)
+			next="$arg"
+			;;
+		prev)
+			case "$cur" in
+				full)    next="minimal" ;;
+				minimal) next="ports" ;;
+				*)       next="full" ;;
+			esac
+			;;
+		next|*)
+			case "$cur" in
+				full)    next="ports" ;;
+				ports)   next="minimal" ;;
+				*)       next="full" ;;
+			esac
+			;;
+	esac
+	echo "$next" > "$STATE_DIR/view"
 	# Wake screen if blanked so user sees the view switch
 	if [ -f "$STATE_DIR/blanked" ]; then
 		set_screen on
@@ -419,7 +435,7 @@ case "$CMD" in
 		set_screen "${1:-toggle}"
 		;;
 	view)
-		toggle_view
+		toggle_view "${1:-next}"
 		;;
 	-h|--help|help)
 		cat <<'EOF'
@@ -433,11 +449,12 @@ Commands:
   status              Show current mode, RAM usage, and IPs
   screen [on|off|toggle]
                       Blank or unblank the AMOLED screen in Server Mode
-  view                Toggle between full and minimal status display
+  view [next|prev|full|ports|minimal]
+                      Cycle or select dashboard view (Full / Ports / Minimal)
 
 Hardware keys in Server Mode:
   Power (short press) Toggle screen ON / OFF
-  Vol+ / Vol-         Switch full / minimal display view
+  Vol+ / Vol-         Cycle views: Full <-> Ports <-> Minimal
   Hold Home (2 sec)   Exit Server Mode and return to Phosh GUI
 EOF
 		;;

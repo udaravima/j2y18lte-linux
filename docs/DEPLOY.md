@@ -134,7 +134,7 @@ To push a rebuilt kernel, DTB, UCM2 profile, Megapixels config, Server Mode scri
   - Tap **Server Mode** in the Phosh app grid, or run `server-mode on` (or `server-mode on --blank` to start with the AMOLED screen off).
 - **Hardware keys while in Server Mode**:
   - **Power (short press)**: Toggle AMOLED screen ON / OFF (does not power off the phone).
-  - **Vol+ / Vol-**: Toggle between **Full** (CPU/RAM/Battery/Disk/Net/Listening Ports/Top Processes) and **Minimal** status view.
+  - **Vol+ / Vol-**: Cycle through **Full** (Overview), **Ports** (dedicated full-screen list of up to 30 listening sockets), and **Minimal** status views.
   - **Hold Home (2 s)**: Exit Server Mode and restore Phosh GUI on `tty7`.
 - **CLI triggers** (no `sudo` password prompt):
   ```bash
@@ -142,6 +142,6 @@ To push a rebuilt kernel, DTB, UCM2 profile, Megapixels config, Server Mode scri
   server-mode on [--blank]        # Stop GUI, free RAM, show status dashboard
   server-mode off                 # Stop dashboard and restore Phosh GUI
   server-mode screen [on|off|toggle]
-  server-mode view                # Toggle Full / Minimal dashboard view
+  server-mode view [full|ports|minimal]
   server-mode status              # Show current mode, RAM, and IPs
   ```

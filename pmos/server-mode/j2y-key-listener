@@ -51,9 +51,13 @@ watch_dev() {
 					"$CTL" screen toggle >/dev/null 2>&1 &
 				fi
 				;;
-			115:1|114:1)
-				# KEY_VOLUMEUP / KEY_VOLUMEDOWN press
-				"$CTL" view >/dev/null 2>&1 &
+			115:1)
+				# KEY_VOLUMEUP press -> next view
+				"$CTL" view next >/dev/null 2>&1 &
+				;;
+			114:1)
+				# KEY_VOLUMEDOWN press -> previous view
+				"$CTL" view prev >/dev/null 2>&1 &
 				;;
 			172:1)
 				# KEY_HOMEPAGE press -> start 2s hold timer

@@ -222,8 +222,9 @@ EOF
 	fi
 
 	# Listening TCP/UDP ports (every 2nd tick)
-	if [ $((TICK % 2)) -eq 0 ] || [ -z "${PORTS_OUT:-}" ]; then
-		PORTS_OUT="$(ss -tulnp 2>/dev/null | awk '
+	# Priority order: external TCP -> external UDP -> loopback TCP -> loopback UDP, then numeric port
+	if [ $((TICK % 2)) -eq 0 ] || [ -z "${PORTS_ALL+x}" ]; then
+		PORTS_ALL="$(ss -tulnp 2>/dev/null | awk '
 			NR > 1 {
 				proto=$1;
 				addr=$5;
@@ -231,17 +232,27 @@ EOF
 				sub(/^0\.0\.0\.0:/, "*:", addr);
 				sub(/^127\.0\.0\.1:/, "lo:", addr);
 				sub(/^::1:/, "lo:", addr);
+				sub(/^\[::1\]:/, "lo:", addr);
 				proc="";
 				if (match($0, /"[^"]+"/)) {
 					proc = substr($0, RSTART+1, RLENGTH-2);
 				}
 				key = proto " " addr " " proc;
 				if (!seen[key]++) {
-					printf " %-4s %-19.19s %-15.15s\n", proto, addr, proc;
+					is_lo = (addr ~ /^lo:/) ? 2 : 0;
+					is_udp = (proto ~ /^udp/) ? 1 : 0;
+					prio = is_lo + is_udp;
+					port = addr;
+					sub(/.*:/, "", port);
+					printf "%d %05d  %-4s %-19.19s %-15.15s\n", prio, port+0, proto, addr, proc;
 				}
 			}
-		' | head -n 7)"
-		PORT_CNT="$(printf '%s\n' "$PORTS_OUT" | grep -c '[a-z]' 2>/dev/null || echo 0)"
+		' | sort -n -k1,1 -k2,2 | cut -d' ' -f3-)"
+		if [ -n "$PORTS_ALL" ]; then
+			PORT_CNT="$(printf '%s\n' "$PORTS_ALL" | wc -l | awk '{print $1}')"
+		else
+			PORT_CNT=0
+		fi
 	fi
 
 	view="$(cat "$STATE_DIR/view" 2>/dev/null || echo full)"
@@ -271,6 +282,30 @@ EOF
 			printf ' %sPorts     :%s %s%s listening%s   Up: %s%s\n' "$DIM" "$RST" "$CYN" "$PORT_CNT" "$RST" "$up_str" "$EL"
 			printf '%s\n' "$EL"
 			printf ' %s[PWR] Off  [VOL] Full  [HOLD HOME] GUI%s%s\n' "$DIM" "$RST" "$EL"
+		elif [ "$view" = "ports" ]; then
+			printf ' %sLISTENING PORTS (%s)%s        %s%s%s%s\n' "$CYN" "$PORT_CNT" "$RST" "$WHT" "$now_time" "$RST" "$EL"
+			printf ' %swlan:%s %-15.15s %sRAM:%s %s%dM%s%s\n' "$DIM" "$RST" "$wlan_ip" "$DIM" "$RST" "$GRN" "$mem_avail" "$RST" "$EL"
+			printf ' %s==========================================%s%s\n' "$DIM" "$RST" "$EL"
+			printf '  %s%-4s %-19s %s%s%s\n' "$DIM" "PROT" "ADDRESS" "PROCESS" "$RST" "$EL"
+			if [ "$PORT_CNT" -gt 0 ]; then
+				max_rows=30
+				if [ "$PORT_CNT" -gt "$max_rows" ]; then
+					show_rows=$((max_rows - 1))
+					extra=$((PORT_CNT - show_rows))
+					printf '%s\n' "$PORTS_ALL" | head -n "$show_rows" | while IFS= read -r line; do
+						printf ' %s%s%s%s\n' "$WHT" "$line" "$RST" "$EL"
+					done
+					printf ' %s... (+%d more)%s%s\n' "$CYN" "$extra" "$RST" "$EL"
+				else
+					printf '%s\n' "$PORTS_ALL" | while IFS= read -r line; do
+						printf ' %s%s%s%s\n' "$WHT" "$line" "$RST" "$EL"
+					done
+				fi
+			else
+				printf ' %s(no listening sockets)%s%s\n' "$DIM" "$RST" "$EL"
+			fi
+			printf ' %s==========================================%s%s\n' "$DIM" "$RST" "$EL"
+			printf ' %s[PWR] Screen [VOL] Min/Full [HOME] GUI%s%s\n' "$CYN" "$RST" "$EL"
 		else
 			printf ' %sJ2Y SERVER MODE%s             %s%s%s%s\n' "$CYN" "$RST" "$WHT" "$now_time" "$RST" "$EL"
 			printf ' %sHost:%s %-15.15s %sUp:%s %s%s\n' "$DIM" "$RST" "$host" "$DIM" "$RST" "$up_str" "$EL"
@@ -293,8 +328,14 @@ EOF
 			printf ' %s------------------------------------------%s%s\n' "$DIM" "$RST" "$EL"
 
 			printf ' %sLISTENING PORTS (%s)%s%s\n' "$CYN" "$PORT_CNT" "$RST" "$EL"
-			if [ -n "$PORTS_OUT" ]; then
-				printf '%s\n' "$PORTS_OUT" | while IFS= read -r line; do
+			if [ "$PORT_CNT" -gt 7 ]; then
+				extra=$((PORT_CNT - 6))
+				printf '%s\n' "$PORTS_ALL" | head -n 6 | while IFS= read -r line; do
+					printf ' %s%s%s%s\n' "$WHT" "$line" "$RST" "$EL"
+				done
+				printf '  %s... (+%d more - press VOL)%s%s\n' "$CYN" "$extra" "$RST" "$EL"
+			elif [ "$PORT_CNT" -gt 0 ]; then
+				printf '%s\n' "$PORTS_ALL" | while IFS= read -r line; do
 					printf ' %s%s%s%s\n' "$WHT" "$line" "$RST" "$EL"
 				done
 			else
