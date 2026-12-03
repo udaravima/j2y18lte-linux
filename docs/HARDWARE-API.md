@@ -69,6 +69,11 @@ cam -c 1 --capture=5 --file=/tmp/frame-#.ppm   # Capture 5 debayered frames
 | **Clapper** | `sudo apk add clapper` | Touch-friendly GTK4/Wayland player, ideal for Phosh. |
 | **mpv** | `sudo apk add mpv` | Lightweight CLI/Wayland player (`mpv --vo=gpu video.mp4`). |
 
+> **Alpine Edge `clapper-0.10.0-r1` Workaround**: If Clapper reports `Configured videosink glsinkbin0 is not working`, its GL importer plugins are missing an `RPATH` for `/usr/lib/gstreamer-1.0/libgstclapper.so`. Fix it with one symlink (also applied automatically by `scripts/deploy-to-device.sh`):
+> ```sh
+> sudo ln -sf gstreamer-1.0/libgstclapper.so /usr/lib/libgstclapper.so
+> ```
+
 ---
 
 ## 3. Hardware Sensor & Actuator Map

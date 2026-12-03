@@ -74,6 +74,10 @@ if [ -n "$SSH_TARGET" ]; then
         if [ -f /etc/init.d/msm-modem-wwan-port ]; then
             sed -i \"s|/usr/libexec/msm-modem-uim-selection|/usr/libexec/msm-modem-wwan-port|g\" /etc/init.d/msm-modem-wwan-port
         fi
+        # Alpine Edge clapper-0.10.0-r1 packaging workaround (missing RPATH for libgstclapper.so)
+        if [ -f /usr/lib/gstreamer-1.0/libgstclapper.so ]; then
+            ln -sf gstreamer-1.0/libgstclapper.so /usr/lib/libgstclapper.so
+        fi
         # Rootless Podman prerequisites (subuid/subgid, modules, shared root mount, cgroups/local)
         touch /etc/subuid /etc/subgid /etc/modules
         grep -q \"^user:\" /etc/subuid || echo \"user:100000:65536\" >> /etc/subuid
@@ -136,6 +140,9 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
     install -m 0644 "$REPO/pmos/server-mode/j2y-server-mode.desktop" "$TARGET_ROOT/usr/share/applications/j2y-server-mode.desktop"
     install -m 0440 "$REPO/pmos/server-mode/j2y-server-mode.sudoers" "$TARGET_ROOT/etc/sudoers.d/zz-j2y-server-mode"
     ln -sf samsung-j2y18lte.conf "$TARGET_ROOT/usr/share/alsa/ucm2/conf.d/samsung-j2y18lt/samsung-j2y18lt.conf"
+    if [ -f "$TARGET_ROOT/usr/lib/gstreamer-1.0/libgstclapper.so" ]; then
+        ln -sf gstreamer-1.0/libgstclapper.so "$TARGET_ROOT/usr/lib/libgstclapper.so"
+    fi
     touch "$TARGET_ROOT/etc/subuid" "$TARGET_ROOT/etc/subgid" "$TARGET_ROOT/etc/modules"
     grep -q "^user:" "$TARGET_ROOT/etc/subuid" || echo "user:100000:65536" >> "$TARGET_ROOT/etc/subuid"
     grep -q "^user:" "$TARGET_ROOT/etc/subgid" || echo "user:100000:65536" >> "$TARGET_ROOT/etc/subgid"
