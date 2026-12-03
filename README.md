@@ -14,9 +14,10 @@ Porting **64-bit mainline Linux (`7.1.3` via `msm89x7-mainline`)** and **postmar
 | Touchscreen & Touchkeys | **Working!** | Upstream `imagis,ist3038h` (`0x50`) fixed with `IST3038H_BURST_ACCESS` (`patches/imagis-ist3038h-burst-coord.patch`) + custom `abov_a96t316.c` (`0x20`, `fw=0x0b`, separate I2C write+STOP+read, Recents/Back verified) + all 4 physical keys (Home/Vol+/Vol-/Power). |
 | SM5703 PMIC, Battery & Vibrator | **Working!** | Custom `sm5703-regulator.c` (6 rails + rear torch LED `/sys/class/leds/white:torch`) + `sm5703_fg.c` (live SOC%, V, mA, °C, Charging) + `regulator-haptic` vibration motor. |
 | Sensors & Both Flashlights | **Working!** | `st,lis2hh12` 3-axis accel (verified portrait & landscape rotation), `sensortek,stk3013` proximity + ambient light, `kinetic,ktd2692` front selfie LED (`/sys/class/leds/led`), and `SM5703` rear flashlight (`/sys/class/leds/white:torch`, integrated with Phosh Torch toggle & slider). |
-| Cameras (`CAMSS` + `CCI`) | **Rear Working!** | Rear 8 MP **SK Hynix `HI-846`** (`0x20`, `CSIPHY0 -> CSID0 -> ISPIF0 -> VFE0`, `patches/hi846-fix-streaming-and-4lane.patch`) streaming `1632×1224@30fps` & `1280×720@88fps` via V4L2, `libcamera` (Adreno 308 OpenGL ES 3.0 GPU debayering), Megapixels (`pmos/megapixels/samsung,j2y18lte.conf`), and GNOME Camera (`snapshot`). Front 5 MP `S5K5E3YX` WIP. |
+| Cameras (`CAMSS` + `CCI`) | **Rear Working!** | Rear 8 MP **SK Hynix `HI-846`** (`0x20`, `CSIPHY0 -> CSID0 -> ISPIF0 -> VFE0`, `rotation = <270>`, `patches/hi846-fix-streaming-and-4lane.patch`) streaming `1632×1224@30fps` & `1280×720@88fps` via V4L2, `libcamera` (Adreno 308 OpenGL ES 3.0 GPU debayering), PipeWire/WirePlumber (`snapshot`), Megapixels (`pmos/megapixels/samsung,j2y18lte.conf`), and Python/GStreamer (`libcamerasrc`). Front 5 MP `S5K5E3YX` WIP. |
 | Wi-Fi, BT, Audio, GPU & Modem | **Working!** | `wlan0` (`wcn36xx`), `hci0` (`btqcomsmd`), Adreno 308 GPU (`a300_pm4/pfp`), QDSP6 + WCD ALSA UCM2 speaker/earpiece/headphone audio, Qualcomm LTE modem (`qrtr0` + `wwan0` + `ModemManager` + `q6voiced`), plus `calls` & `chatty` installed. |
-| Full postmarketOS + `p45`–`p48` Merge | **Working!** | Standalone **postmarketOS Edge Phosh** (`895` packages) installed on merged `p45` (`pmOS_boot`, 256 MiB `ext2`) + `p46` (`pmOS_root`, 14.12 GiB `ext4`, `11.7 GiB` free). `p1`–`p44` 100% untouched. Boots directly via `lk2nd` `extlinux.conf`. See **[Fresh Device Deployment Guide](docs/DEPLOY.md)**. |
+| Full postmarketOS + `p45`–`p48` Merge | **Working!** | Standalone **postmarketOS Edge Phosh** installed on merged `p45` (`pmOS_boot`, 256 MiB `ext2`) + `p46` (`pmOS_root`, 14.12 GiB `ext4`, `11.7 GiB` free). `p1`–`p44` 100% untouched. Boots directly via `lk2nd` `extlinux.conf`. See **[Fresh Device Deployment Guide](docs/DEPLOY.md)**. |
+| Server Mode & Rootless Podman | **Working!** | Single-trigger `server-mode` (`pmos/server-mode/`) stops Phosh GUI to free **~550 MiB RAM** (**~900+ MiB available**) with an AMOLED console monitor on `tty8`, plus full **rootless Podman** (`overlayfs` + `cgroup2` + `netavark`/`pasta`). See **[DEPLOY.md §8–9](docs/DEPLOY.md)** and **[Hardware API Guide](docs/HARDWARE-API.md)**. |
 
 ## Undergraduate Computer Science Coursework (`course/`)
 
@@ -36,17 +37,18 @@ Want to learn *how* we investigated this phone, wrote four Linux kernel drivers,
 ## Repository Structure
 
 - `course/` — 9-module undergraduate Computer Science coursework covering every discovery, driver, bug fix, and reproduction step in plain English.
-- `docs/DEPLOY.md` — End-to-end **Fresh Device Deployment Guide** (backups, `lk2nd`, kernel build, safe `p45`–`p48` merge, postmarketOS Edge Phosh install, and SSH updates).
+- `docs/DEPLOY.md` — End-to-end **Fresh Device Deployment Guide** (backups, `lk2nd`, kernel build, safe `p45`–`p48` merge, postmarketOS Edge Phosh install, Server Mode, rootless Podman, and SSH updates).
+- `docs/HARDWARE-API.md` — Bash & Python programming guide for the camera (`libcamerasrc`/OpenCV/PipeWire), video players, IIO sensors, battery, thermals, LEDs, haptics, and input buttons.
 - `docs/HARDWARE-MANIFEST.md` — Verified hardware inventory, GPIOs, I2C addresses, regulators, reserved memory map, and GPT layout.
 - `docs/BRINGUP-LOG.md` — Chronological bring-up notes, bugs solved, and safety rules (+ full boot `dmesg` logs).
 - `drivers/` — Authored mainline Linux `7.1.3` drivers (`panel-samsung-ea8061s-ams498qv01.c`, `sm5703-regulator.c`, `sm5703_fg.c`, `abov_a96t316.c`).
 - `dts/msm8917-samsung-j2y18lte.dts` — Mainline Linux `7.1.3` Device Tree for `SM-J250Y`.
 - `patches/` — Minimal patches against `msm8916-mainline/lk2nd` and `msm89x7-mainline/linux` (including `imagis-ist3038h-burst-coord.patch` and `hi846-fix-streaming-and-4lane.patch`).
-- `pmos/` — Standalone postmarketOS Edge Phosh configs (`extlinux.conf`, `fstab`, `j2y-remoteproc`, `ucm2/`, `megapixels/`, `server-mode/`, `deviceinfo`, `05-j2y-firmware.start`, `90-j2y-backlight.rules`).
+- `pmos/` — Standalone postmarketOS Edge Phosh configs (`extlinux.conf`, `fstab`, `j2y-remoteproc`, `ucm2/`, `megapixels/`, `server-mode/`, `deviceinfo`, `05-j2y-firmware.start`, `10-podman-rshared.start`, `90-j2y-backlight.rules`).
 - `config/` — Kernel Kconfig fragment (on top of `pmaports` `config-postmarketos-qcom-msm89x7.aarch64`) and persisted `pmbootstrap.cfg`.
 - `initramfs/init` — Live Alpine 3.21 `aarch64` USB-RNDIS (`172.16.42.1`) + `nc` shell (`port 2323`) init script.
 - `scripts/build-and-pack.sh` — Reproducible kernel + DTB + initramfs + `boot-alpine-7.1.3.img` build script.
-- `scripts/deploy-to-device.sh` — Deploy kernel, DTB, modules, UCM2 audio, and OpenRC/pmOS configs to a fresh rootfs or live device over SSH.
+- `scripts/deploy-to-device.sh` — Deploy kernel, DTB, modules, UCM2 audio, PipeWire/Podman configs, Server Mode, and OpenRC/pmOS configs to a fresh rootfs or live device over SSH.
 
 ## Quick Build & Test Boot
 
@@ -57,4 +59,11 @@ fastboot boot ../boot-alpine-7.1.3.img
 nc 172.16.42.1 2323
 ```
 
-> **Safety**: Never touch `mmcblk0p1`–`p44` (`efs`, `modemst1/2`, `fsg`, `fsc`, `persist`, `modem`, `apnhlos`, `sbl1`..`tz`). Keep TWRP on `recovery` (`p24`) as a permanent rescue shell.
+## Contributing & License
+
+Contributions from students, instructors, and Linux mobile developers are welcome! Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** and our **[Code of Conduct](CODE_OF_CONDUCT.md)** before opening an issue or pull request.
+
+- **Code, Kernel Drivers, Device Trees, Patches & Scripts**: Licensed under **GPL-2.0-only** (see [LICENSE](LICENSE)).
+- **Coursework (`course/`) & Documentation (`docs/`)**: Licensed under **GPL-2.0-only** and additionally available under **CC-BY-SA-4.0** for university teaching and adaptation with attribution.
+
+> **Safety**: Never touch `mmcblk0p1`–`p44` (`efs`, `modemst1/2`, `fsg`, `fsc`, `persist`, `modem`, `apnhlos`, `sbl1`..`tz`). Keep TWRP on `recovery` (`p24`) as a permanent rescue shell. Never commit device-unique dumps or proprietary firmware blobs.

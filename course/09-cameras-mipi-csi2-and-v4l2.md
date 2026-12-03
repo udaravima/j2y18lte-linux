@@ -142,7 +142,13 @@ After hot-swapping the rebuilt `hi846.ko` (`rmmod hi846 && modprobe hi846`, no r
 - **`libcamera` v0.8.0 + Mesa Adreno 308 OpenGL ES 3.0 GPU debayering**:
   - `1632×1224` input → **30.00 fps** sustained.
   - `1280×720` input → **88.18 fps** sustained.
-- **Userspace Camera Apps**: Added [`pmos/megapixels/samsung,j2y18lte.conf`](../pmos/megapixels/samsung,j2y18lte.conf) (verified with `megapixels-findconfig` and `megapixels-getframe`) and installed GNOME Camera (`snapshot` + `libcamera-gstreamer`).
+- **Userspace Camera Apps**: Added [`pmos/megapixels/samsung,j2y18lte.conf`](../pmos/megapixels/samsung,j2y18lte.conf) (verified with `megapixels-findconfig` and `megapixels-getframe`) and GNOME Camera (`snapshot` + `libcamera-gstreamer`).
+
+### Userspace Portal Stack & Sensor Rotation (`270°`)
+Two practical integration details show how Device Tree metadata flows all the way up to desktop apps:
+1. **Why GNOME Camera (`snapshot`) needed PipeWire**: Unlike Megapixels (which opens `/dev/media0` and `/dev/video0` directly), sandbox-friendly GTK4/GNOME apps request camera streams through **`xdg-desktop-portal` → PipeWire (`pipewire-spa-libcamera`) → WirePlumber → `libcamera`**. Enabling the OpenRC user services `dbus`, `pipewire`, and `wireplumber` (while `pulseaudio-wireplumber` keeps WirePlumber video-only so PulseAudio/QDSP6 audio stays untouched) immediately exposed `Built-in Back Camera` (`hi846`) to `snapshot`.
+2. **Fixing an upside-down preview (`rotation = <270>`)**: On initial visual testing, the rear preview was rotated 180° (upside down) with `rotation = <90>`. Changing `rotation = <270>;` in the Device Tree (`hi846@20`) propagates through `v4l2_fwnode_device_parse()` → `V4L2_CID_CAMERA_SENSOR_ROTATION` → `libcamera` → PipeWire (`api.libcamera.rotation = "270"`), while updating `Rotate: 270;` in `samsung,j2y18lte.conf` aligns Megapixels.
+3. **Python / Computer Vision Access**: Because raw `/dev/video0` requires Media Controller configuration and outputs packed 10-bit Bayer, Python applications should capture debayered frames via GStreamer `libcamerasrc` (or `pipewiresrc`) with OpenCV or `gst-launch-1.0`. See [`docs/HARDWARE-API.md`](../docs/HARDWARE-API.md) for runnable Python & Bash examples.
 
 ---
 
@@ -152,6 +158,7 @@ After hot-swapping the rebuilt `hi846.ko` (`rmmod hi846 && modprobe hi846`, no r
 1. **MIPI RAW10 Packing Math**: Each row of `1632` pixels in `SGBRG10P` (`pGAA`) packs 4 10-bit pixels into 5 bytes (the 4 MSBs in bytes 0–3, and the 4 pairs of 2 LSBs in byte 4). Verify by hand why the stride is `2040` bytes/line and one `1632×1224` raw frame is `2,496,960` bytes (~2.38 MiB).
 2. **Dynamic Debug Trace**: On a running J2Y, enable `file hi846* +p` in `/sys/kernel/debug/dynamic_debug/control`, capture 3 frames with `megapixels-getframe -v -n 3 -o /tmp/test.raw`, and inspect the exact frame-length and link-frequency values logged in `dmesg`.
 3. **Tuning File Inspection**: Inspect `/usr/share/libcamera/ipa/softisp/hi846.yaml` on the phone. Why did `cam -c 1 -I` initially cap processed output width to `640` pixels even though `hi846` streamed `1632×1224` raw frames into `SoftwareIsp`?
+4. **Python Computer Vision Capture**: Using `libcamerasrc` + OpenCV (from [`docs/HARDWARE-API.md`](../docs/HARDWARE-API.md)), capture a 10-frame sequence at `640×480` and `1280×720`, save one JPEG, and measure the end-to-end frame rate and CPU utilization (`top`/`mpstat`).
 
 ### Review Questions
 1. Why was testing `msm_csid0`'s internal Test Pattern Generator (`TPG`) such a powerful diagnostic step when debugging `VFE sof timeout`? Which hardware blocks did it prove working, and which did it isolate as suspect?

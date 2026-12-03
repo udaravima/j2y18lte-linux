@@ -64,7 +64,15 @@ By working through this course, you will understand how modern mobile computers 
 | **[Module 6](06-heterogeneous-socs-remoteproc-and-radios.md)** | Heterogeneous SoCs: Remoteproc, TrustZone PIL, Wi-Fi, BT, Audio & Modem | [`dts/msm8917-samsung-j2y18lte.dts`](../dts/msm8917-samsung-j2y18lte.dts), [`docs/dmesg-full-hardware-7.1.3.log`](../docs/dmesg-full-hardware-7.1.3.log) |
 | **[Module 7](07-storage-and-postmarketos-install.md)** | Safe GPT Repartitioning & Standalone postmarketOS Edge Phosh | [`pmos/`](../pmos/) |
 | **[Module 8](08-reproduction-and-capstone-projects.md)** | Complete Reproduction Cookbook & Student Capstone Projects | [`scripts/build-and-pack.sh`](../scripts/build-and-pack.sh), [`scripts/deploy-to-device.sh`](../scripts/deploy-to-device.sh) |
-| **[Module 9](09-cameras-mipi-csi2-and-v4l2.md)** | Camera Subsystems, MIPI-CSI2, V4L2 Pipelines & Upstream Bug Hunting | [`patches/hi846-fix-streaming-and-4lane.patch`](../patches/hi846-fix-streaming-and-4lane.patch), [`pmos/megapixels/samsung,j2y18lte.conf`](../pmos/megapixels/samsung,j2y18lte.conf) |
+| **[Module 9](09-cameras-mipi-csi2-and-v4l2.md)** | Camera Subsystems, MIPI-CSI2, V4L2 Pipelines, PipeWire Portal & Upstream Bug Hunting | [`patches/hi846-fix-streaming-and-4lane.patch`](../patches/hi846-fix-streaming-and-4lane.patch), [`pmos/megapixels/samsung,j2y18lte.conf`](../pmos/megapixels/samsung,j2y18lte.conf), [`docs/HARDWARE-API.md`](../docs/HARDWARE-API.md) |
+
+---
+
+## Companion Practical References
+
+- **[Fresh Device Deployment Guide (`docs/DEPLOY.md`)](../docs/DEPLOY.md)** — Full step-by-step installation, Server Mode, and rootless Podman container setup.
+- **[Hardware Sensors, Camera & Media Programming Guide (`docs/HARDWARE-API.md`)](../docs/HARDWARE-API.md)** — Copy-pasteable Bash & Python recipes for the camera (`libcamerasrc`/OpenCV), accelerometer, light/proximity sensors, battery, thermals, LEDs, haptics, and buttons.
+- **[Contributing & Student Capstones (`CONTRIBUTING.md`)](../CONTRIBUTING.md)** — How to ask questions, fix typos, submit lab extensions, or claim an open kernel driver capstone project.
 
 ---
 

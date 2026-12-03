@@ -1,0 +1,3 @@
+#!/bin/sh
+# Ensure / is a shared mount so rootless Podman containers work cleanly under OpenRC.
+mount --make-rshared /

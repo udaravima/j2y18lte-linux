@@ -1,8 +1,26 @@
+# Build & archive outputs
 *.img
 *.bin
 *.dtb
 *.tar.gz
 *.zip
+*.raw
+*.dng
+*.ppm
+
+# Proprietary firmware blobs & device-unique dumps (NEVER commit!)
 backup/
+tmp/
 efs*
 modem*
+*.fw
+*.mbn
+*.mdt
+*.b[0-9][0-9]
+
+# Editor / OS / Python cruft
+__pycache__/
+*.pyc
+.DS_Store
+*.swp
+*~

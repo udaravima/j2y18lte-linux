@@ -42,7 +42,7 @@ if [ -n "$SSH_TARGET" ]; then
     scp -q $SSH_OPTS "$IMAGE" "$SSH_TARGET:/tmp/j2y-vmlinuz"
     scp -q $SSH_OPTS "$DTB" "$SSH_TARGET:/tmp/j2y.dtb"
     tar -C "$REPO/pmos" -cf - \
-        extlinux.conf j2y-remoteproc 90-j2y-backlight.rules 05-j2y-firmware.start ucm2 megapixels server-mode \
+        extlinux.conf deviceinfo j2y-remoteproc 90-j2y-backlight.rules 05-j2y-firmware.start 10-podman-rshared.start ucm2 megapixels server-mode \
         | ssh $SSH_OPTS "$SSH_TARGET" 'cat > /tmp/j2y-pmos.tar'
 
     echo "[2/3] Installing onto /boot and / (requires sudo password on device)..."
@@ -50,15 +50,18 @@ if [ -n "$SSH_TARGET" ]; then
         set -e
         cp /boot/vmlinuz /boot/vmlinuz.bak 2>/dev/null || true
         cp /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb.bak 2>/dev/null || true
-        mkdir -p /boot/dtbs/qcom /boot/extlinux /mnt/modem /mnt/apnhlos /usr/share/megapixels/config /usr/local/bin /usr/local/libexec /etc/sudoers.d /usr/share/applications
+        mkdir -p /boot/dtbs/qcom /boot/extlinux /mnt/modem /mnt/apnhlos /usr/share/deviceinfo /usr/share/megapixels/config /usr/local/bin /usr/local/libexec /etc/sudoers.d /usr/share/applications
         cp /tmp/j2y-vmlinuz /boot/vmlinuz
         cp /tmp/j2y.dtb /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb
         mkdir -p /tmp/j2y-pmos && tar -xf /tmp/j2y-pmos.tar -C /tmp/j2y-pmos
         cp /tmp/j2y-pmos/extlinux.conf /boot/extlinux/extlinux.conf
+        cp /tmp/j2y-pmos/deviceinfo /etc/deviceinfo
+        cp /tmp/j2y-pmos/deviceinfo /usr/share/deviceinfo/deviceinfo
         cp /tmp/j2y-pmos/j2y-remoteproc /etc/init.d/j2y-remoteproc && chmod +x /etc/init.d/j2y-remoteproc
         cp /tmp/j2y-pmos/90-j2y-backlight.rules /etc/udev/rules.d/
         ln -sf /dev/null /etc/udev/rules.d/20-imagis-input.rules
         cp /tmp/j2y-pmos/05-j2y-firmware.start /etc/local.d/ && chmod +x /etc/local.d/05-j2y-firmware.start
+        cp /tmp/j2y-pmos/10-podman-rshared.start /etc/local.d/ && chmod +x /etc/local.d/10-podman-rshared.start
         cp -a /tmp/j2y-pmos/ucm2/* /usr/share/alsa/ucm2/
         cp -a /tmp/j2y-pmos/megapixels/* /usr/share/megapixels/config/
         install -m 0755 /tmp/j2y-pmos/server-mode/j2y-server-mode /usr/local/bin/j2y-server-mode
@@ -71,7 +74,26 @@ if [ -n "$SSH_TARGET" ]; then
         if [ -f /etc/init.d/msm-modem-wwan-port ]; then
             sed -i \"s|/usr/libexec/msm-modem-uim-selection|/usr/libexec/msm-modem-wwan-port|g\" /etc/init.d/msm-modem-wwan-port
         fi
+        # Rootless Podman prerequisites (subuid/subgid, modules, shared root mount, cgroups/local)
+        touch /etc/subuid /etc/subgid /etc/modules
+        grep -q \"^user:\" /etc/subuid || echo \"user:100000:65536\" >> /etc/subuid
+        grep -q \"^user:\" /etc/subgid || echo \"user:100000:65536\" >> /etc/subgid
+        for m in tun overlay; do
+            modprobe \$m 2>/dev/null || true
+            grep -qx \"\$m\" /etc/modules || echo \"\$m\" >> /etc/modules
+        done
+        mount --make-rshared / 2>/dev/null || true
         rc-update add j2y-remoteproc default 2>/dev/null || true
+        rc-update add cgroups default 2>/dev/null || true
+        rc-update add local default 2>/dev/null || true
+        # Enable PipeWire + WirePlumber user services so GNOME Camera (snapshot) sees libcamera
+        if [ -d /home/user ] && [ -x /etc/user/init.d/pipewire ]; then
+            mkdir -p /home/user/.config/rc/runlevels/default
+            for svc in dbus pipewire wireplumber; do
+                [ -x /etc/user/init.d/\$svc ] && ln -sf /etc/user/init.d/\$svc /home/user/.config/rc/runlevels/default/\$svc
+            done
+            chown -R user:users /home/user/.config/rc
+        fi
         rm -rf /tmp/j2y-vmlinuz /tmp/j2y.dtb /tmp/j2y-pmos.tar /tmp/j2y-pmos
         sync
     "'
@@ -89,7 +111,8 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
     echo "[2/4] Installing pmOS configs, UCM2 audio, and OpenRC scripts into $TARGET_ROOT..."
     mkdir -p "$TARGET_ROOT/mnt/modem" "$TARGET_ROOT/mnt/apnhlos" \
              "$TARGET_ROOT/etc/init.d" "$TARGET_ROOT/etc/local.d" \
-             "$TARGET_ROOT/etc/udev/rules.d" "$TARGET_ROOT/usr/share/alsa/ucm2" \
+             "$TARGET_ROOT/etc/udev/rules.d" "$TARGET_ROOT/usr/share/deviceinfo" \
+             "$TARGET_ROOT/usr/share/alsa/ucm2" \
              "$TARGET_ROOT/usr/share/megapixels/config" \
              "$TARGET_ROOT/usr/local/bin" "$TARGET_ROOT/usr/local/libexec" \
              "$TARGET_ROOT/etc/sudoers.d" "$TARGET_ROOT/usr/share/applications" \
@@ -98,9 +121,12 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
     chmod +x "$TARGET_ROOT/etc/init.d/j2y-remoteproc"
     cp "$REPO/pmos/05-j2y-firmware.start" "$TARGET_ROOT/etc/local.d/"
     chmod +x "$TARGET_ROOT/etc/local.d/05-j2y-firmware.start"
+    cp "$REPO/pmos/10-podman-rshared.start" "$TARGET_ROOT/etc/local.d/"
+    chmod +x "$TARGET_ROOT/etc/local.d/10-podman-rshared.start"
     cp "$REPO/pmos/90-j2y-backlight.rules" "$TARGET_ROOT/etc/udev/rules.d/"
     ln -sf /dev/null "$TARGET_ROOT/etc/udev/rules.d/20-imagis-input.rules"
     cp "$REPO/pmos/deviceinfo" "$TARGET_ROOT/etc/deviceinfo"
+    cp "$REPO/pmos/deviceinfo" "$TARGET_ROOT/usr/share/deviceinfo/deviceinfo"
     cp -a "$REPO/pmos/ucm2/"* "$TARGET_ROOT/usr/share/alsa/ucm2/"
     cp -a "$REPO/pmos/megapixels/"* "$TARGET_ROOT/usr/share/megapixels/config/"
     install -m 0755 "$REPO/pmos/server-mode/j2y-server-mode" "$TARGET_ROOT/usr/local/bin/j2y-server-mode"
@@ -110,6 +136,18 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
     install -m 0644 "$REPO/pmos/server-mode/j2y-server-mode.desktop" "$TARGET_ROOT/usr/share/applications/j2y-server-mode.desktop"
     install -m 0440 "$REPO/pmos/server-mode/j2y-server-mode.sudoers" "$TARGET_ROOT/etc/sudoers.d/zz-j2y-server-mode"
     ln -sf samsung-j2y18lte.conf "$TARGET_ROOT/usr/share/alsa/ucm2/conf.d/samsung-j2y18lt/samsung-j2y18lt.conf"
+    touch "$TARGET_ROOT/etc/subuid" "$TARGET_ROOT/etc/subgid" "$TARGET_ROOT/etc/modules"
+    grep -q "^user:" "$TARGET_ROOT/etc/subuid" || echo "user:100000:65536" >> "$TARGET_ROOT/etc/subuid"
+    grep -q "^user:" "$TARGET_ROOT/etc/subgid" || echo "user:100000:65536" >> "$TARGET_ROOT/etc/subgid"
+    for m in tun overlay; do
+        grep -qx "$m" "$TARGET_ROOT/etc/modules" || echo "$m" >> "$TARGET_ROOT/etc/modules"
+    done
+    if [ -d "$TARGET_ROOT/home/user" ]; then
+        mkdir -p "$TARGET_ROOT/home/user/.config/rc/runlevels/default"
+        for svc in dbus pipewire wireplumber; do
+            ln -sf "/etc/user/init.d/$svc" "$TARGET_ROOT/home/user/.config/rc/runlevels/default/$svc"
+        done
+    fi
 
     if [ -d "$MODOUT/lib/modules" ]; then
         echo "[3/4] Copying kernel modules..."
