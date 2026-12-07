@@ -130,13 +130,30 @@ set_screen() {
 	case "$action" in
 		off|blank)
 			echo 1 > "$STATE_DIR/blanked" 2>/dev/null || true
-			# Clear TTY to pure black before blanking AMOLED
+			# Clear TTY to pure black before powering down AMOLED panel
 			printf '\033[H\033[2J' > "$TTY_DEV" 2>/dev/null || true
-			echo 1 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+			# FB_BLANK_POWERDOWN (4) cuts panel DSI + regulators + backlight
+			echo 4 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+			for bl in /sys/class/backlight/*/bl_power; do
+				[ -w "$bl" ] && echo 4 > "$bl" 2>/dev/null || true
+			done
+			# Guard against late VT poke_blanked_console() waking fb0 back up
+			(
+				sleep 0.25
+				if [ -f "$STATE_DIR/blanked" ] && [ "$(cat /sys/class/graphics/fb0/blank 2>/dev/null || echo 0)" = "0" ]; then
+					echo 4 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+					for bl in /sys/class/backlight/*/bl_power; do
+						[ -w "$bl" ] && echo 4 > "$bl" 2>/dev/null || true
+					done
+				fi
+			) >/dev/null 2>&1 &
 			;;
 		on|unblank)
-			echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null || true
 			rm -f "$STATE_DIR/blanked"
+			echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+			for bl in /sys/class/backlight/*/bl_power; do
+				[ -w "$bl" ] && echo 0 > "$bl" 2>/dev/null || true
+			done
 			# Signal monitor to redraw immediately
 			if [ -f "$STATE_DIR/monitor.pid" ]; then
 				kill -USR1 "$(cat "$STATE_DIR/monitor.pid")" 2>/dev/null || true

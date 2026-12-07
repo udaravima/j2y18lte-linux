@@ -28,6 +28,7 @@ watch_dev() {
 	dev="$1"
 	[ -r "$dev" ] || return
 	last_pwr=0
+	pwr_down=0
 	while [ -f "$STATE_DIR/active" ]; do
 		ev="$(dd if="$dev" bs=24 count=1 2>/dev/null | od -An -tu2 2>/dev/null | tr -s ' ')"
 		[ -n "$ev" ] || { sleep 0.5; continue; }
@@ -44,12 +45,22 @@ watch_dev() {
 
 		case "$ecode:$eval_lo" in
 			116:1)
-				# KEY_POWER press (1s debounce)
+				# KEY_POWER press: record press time; toggle on release so
+				# releasing the key doesn't wake the blanked VT console back up.
+				pwr_down="$(date +%s)"
+				;;
+			116:0)
+				# KEY_POWER release (short press <3s, 1s debounce)
 				now="$(date +%s)"
-				if [ $((now - last_pwr)) -ge 1 ]; then
+				if [ "$pwr_down" -gt 0 ] && [ $((now - pwr_down)) -lt 3 ] && [ $((now - last_pwr)) -ge 1 ]; then
 					last_pwr="$now"
-					"$CTL" screen toggle >/dev/null 2>&1 &
+					(
+						# Let kernel VT poke_blanked_console() settle before blanking
+						sleep 0.15
+						[ -f "$STATE_DIR/active" ] && "$CTL" screen toggle >/dev/null 2>&1
+					) &
 				fi
+				pwr_down=0
 				;;
 			115:1)
 				# KEY_VOLUMEUP press -> next view

@@ -7,7 +7,7 @@ A practical Bash & Python reference for accessing every working hardware periphe
 ## 1. Camera in Python & CLI (`libcamera` / GStreamer / PipeWire)
 
 ### Why not read `/dev/video0` directly?
-Unlike a USB UVC webcam that sends ready-to-display JPEG/YUYV frames, Qualcomm's `qcom-camss` `/dev/video0` node outputs **raw 10-bit MIPI-packed Bayer (`GBRG10P`)** frames—and only after Media Controller links (`msm_csiphy0 -> msm_csid0 -> msm_ispif0 -> msm_vfe0_rdi0`) and sensor formats are configured via `media-ctl`.
+Unlike a USB UVC webcam that sends ready-to-display JPEG/YUYV frames, Qualcomm's `qcom-camss` `/dev/video0` node outputs **raw 10-bit MIPI-packed Bayer** frames (`GBRG10P` from the rear `hi846` or `GRBG10P` from the front `s5k5e3yx`)—and only after Media Controller links (`msm_csiphy0/1 -> msm_csid0 -> msm_ispif0 -> msm_vfe0_rdi0`) and sensor formats are configured via `media-ctl`.
 
 For standard RGB/BGR frames with automatic exposure (AE), auto white balance (AWB), and Adreno 308 GPU debayering, go through **`libcamera`** (`libcamerasrc`) or **PipeWire** (`pipewiresrc`):
 
@@ -31,7 +31,8 @@ if ret:
 cap.release()
 ```
 - Swap `libcamerasrc` for `pipewiresrc` if you want to share the camera concurrently while PipeWire holds the device.
-- Sensor orientation is declared in the Device Tree (`rotation = <270>`) and read by `libcamera` via `V4L2_CID_CAMERA_SENSOR_ROTATION`. If an OpenCV pipeline needs explicit pixel rotation, add `! videoflip video-direction=auto !` (or `90r` / `90l` / `180`).
+- To choose explicitly between the **Rear (`hi846`)** and **Front (`s5k5e3yx`)** camera, run `cam -l` to get each camera's ID string and pass `libcamerasrc camera-name="<id>"` (e.g., `...hi846...` or `...s5k5e3yx...`).
+- Sensor orientation is declared in the Device Tree (`rotation = <270>` on both sensors) and read by `libcamera` via `V4L2_CID_CAMERA_SENSOR_ROTATION`. If an OpenCV pipeline needs explicit pixel rotation, add `! videoflip video-direction=auto !` (or `90r` / `90l` / `180`).
 
 ### Option B — Zero-Dependency Python (`gst-launch-1.0` pipe)
 ```python
@@ -51,13 +52,14 @@ img = np.frombuffer(raw, dtype=np.uint8).reshape((h, w, 3))
 
 ### Option C — Quick CLI Capture (`cam`)
 ```sh
-cam -l                                         # List libcamera cameras
-cam -c 1 --capture=5 --file=/tmp/frame-#.ppm   # Capture 5 debayered frames
+cam -l                                         # List cameras (1=Back hi846, 2=Front s5k5e3yx)
+cam -c 1 --capture=5 --file=/tmp/rear-#.ppm    # Capture 5 rear frames
+cam -c 2 --capture=5 --file=/tmp/front-#.ppm   # Capture 5 front frames
 ```
 
 ### Desktop Camera Apps
-- **GNOME Camera (`snapshot`)**: Connects via `xdg-desktop-portal` → PipeWire (`pipewire-spa-libcamera`) → WirePlumber → `libcamera`. Requires OpenRC user services `dbus`, `pipewire`, and `wireplumber` enabled in `~/.config/rc/runlevels/default` (handled automatically by `scripts/deploy-to-device.sh`).
-- **Megapixels (`megapixels`)**: Drives `qcom-camss` + `hi846` directly using `/usr/share/megapixels/config/samsung,j2y18lte.conf` (`Rotate: 270;`).
+- **GNOME Camera (`snapshot`)**: Connects via `xdg-desktop-portal` → PipeWire (`pipewire-spa-libcamera`) → WirePlumber → `libcamera`, exposing both **Built-in Back Camera** (`hi846`) and **Built-in Front Camera** (`s5k5e3yx`). Requires OpenRC user services `dbus`, `pipewire`, and `wireplumber` enabled in `~/.config/rc/runlevels/default` (handled automatically by `scripts/deploy-to-device.sh`).
+- **Megapixels (`megapixels`)**: Drives `qcom-camss` directly for both Rear (`hi846`, `Rotate: 270;`) and Front (`s5k5e3yx`, `Rotate: 270;`, `Mirror: true;`) using `/usr/share/megapixels/config/samsung,j2y18lte.conf`.
 
 ---
 

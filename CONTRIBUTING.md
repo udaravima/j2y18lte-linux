@@ -30,7 +30,7 @@ Before contributing code, logs, or documentation, please follow these non-negoti
 - Report broken links or missing steps when reproducing `docs/DEPLOY.md` on a fresh phone.
 
 ### Open Hardware & Capstone Projects (see `course/08-reproduction-and-capstone-projects.md`)
-- **AMOLED Brightness Dimming (`EA8061S`)**: Test `bl_lpm` / `bl_long_f7` / ELVSS tables in `drivers/panel-samsung-ea8061s-ams498qv01.c`.
+- **AMOLED MTP Smart-Dimming & HBM (`EA8061S`)**: Add per-panel MTP `0xC8` gamma interpolation and HBM/ACL support to `drivers/panel-samsung-ea8061s-ams498qv01.c`.
 - **Suspend / Resume (`s2idle`)**: Debug why resume hangs after 15 minutes of idle (hint: `no_console_suspend`, `pm_test`, `qcom-camss` / `ea8061s` / `wcn36xx` runtime PM).
 - **8 MP Full-Res Rear Camera & ZC535 Autofocus**: Verify 4-lane MIPI mode and V4L2 lens subdev at `0x0c`.
 - **SM5703 Unified MFD & Charger Driver**: Consolidate `sm5703-regulator.c`, `sm5703_fg.c`, and charger status for upstream Linux submission.
@@ -44,7 +44,7 @@ Before contributing code, logs, or documentation, please follow these non-negoti
 2. **Create a focused feature branch**:
    ```bash
    git checkout -b fix/module9-typo
-   # or: git checkout -b feat/front-camera-s5k5e3yx
+   # or: git checkout -b feat/rear-camera-zc535-af
    ```
 3. **Follow style & verification checks**:
    - **Kernel C drivers / DTS / patches (`drivers/`, `dts/`, `patches/`)**:
@@ -56,7 +56,7 @@ Before contributing code, logs, or documentation, please follow these non-negoti
    - **Coursework & Docs (`course/`, `docs/`)**:
      - Write in clear, plain English suitable for 2nd–4th year CS undergrads.
      - Keep hardware claims backed by real commands, register values, or `dmesg` logs tested on device.
-4. **Commit with clear messages** (imperative subject line, e.g. `docs: clarify libcamera rotation flow in Module 9` or `drivers: s5k5e3yx: add initial V4L2 probe`).
+4. **Commit with clear messages** (imperative subject line, e.g. `docs: clarify libcamera rotation flow in Module 9` or `drivers: zc535: add V4L2 lens subdev`).
    - For kernel patches/drivers intended for upstreaming, add a `Signed-off-by: Your Name <you@example.com>` trailer (`git commit -s`).
 5. **Open a Pull Request** against `main` and fill out the PR checklist.
 

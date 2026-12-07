@@ -10,7 +10,7 @@ Porting **64-bit mainline Linux (`7.1.3` via `msm89x7-mainline`)** and **postmar
 | `lk2nd-msm8952` Bootloader | **Done** | Flashed on `boot` (`p23`), TWRP 3.7.0 kept on `recovery` (`p24`). Live match: `samsung,j2y18lte` + `ss_dsi_panel_EA8061S_AMS498QV01_QHD`. Upstream PR: [msm8916-mainline/lk2nd#790](https://github.com/msm8916-mainline/lk2nd/pull/790). |
 | Mainline Linux `7.1.3` (`arm64`) | **Working!** | Built from `msm89x7-mainline/linux` ([fork branch `j2y18lte-7.1.3`](https://github.com/udaravima/linux/tree/j2y18lte-7.1.3)). 4× Cortex-A53 SMP, 1443 MiB RAM, PM8937, eMMC HS400, microSD. |
 | USB RNDIS & SM5703 MUIC | **Working!** | Real `siliconmitus,sm5703-muic` cable/OTG detection + static MAC `02:5a:25:01:00:01` (`172.16.42.1`). |
-| Display (`EA8061S_AMS498QV01`) | **Working!** | Native DRM panel driver `panel-samsung-ea8061s-ams498qv01.c` (540×960 Super AMOLED, 2 DSI lanes). Full-color `fbcon` & Wayland (`phoc`) verified live; brightness slider dimming still WIP. |
+| Display (`EA8061S_AMS498QV01`) | **Working!** | Native DRM panel driver `panel-samsung-ea8061s-ams498qv01.c` (540×960 Super AMOLED, 2 DSI lanes). Full-color `fbcon` & Wayland (`phoc`), cold power-on/unblank recovery, and 62-step AID/ELVSS/Gamma brightness control (`0..255`). |
 | Touchscreen & Touchkeys | **Working!** | Upstream `imagis,ist3038h` (`0x50`) fixed with `IST3038H_BURST_ACCESS` (`patches/imagis-ist3038h-burst-coord.patch`) + custom `abov_a96t316.c` (`0x20`, `fw=0x0b`, separate I2C write+STOP+read, Recents/Back verified) + all 4 physical keys (Home/Vol+/Vol-/Power). |
 | SM5703 PMIC, Battery & Vibrator | **Working!** | Custom `sm5703-regulator.c` (6 rails + rear torch LED `/sys/class/leds/white:torch`) + `sm5703_fg.c` (live SOC%, V, mA, °C, Charging) + `regulator-haptic` vibration motor. |
 | Sensors & Both Flashlights | **Working!** | `st,lis2hh12` 3-axis accel (verified portrait & landscape rotation), `sensortek,stk3013` proximity + ambient light, `kinetic,ktd2692` front selfie LED (`/sys/class/leds/led`), and `SM5703` rear flashlight (`/sys/class/leds/white:torch`, integrated with Phosh Torch toggle & slider). |
@@ -21,7 +21,7 @@ Porting **64-bit mainline Linux (`7.1.3` via `msm89x7-mainline`)** and **postmar
 
 ## Undergraduate Computer Science Coursework (`course/`)
 
-Want to learn *how* we investigated this phone, wrote four Linux kernel drivers, hunted down real hardware/kernel bugs (including two upstream Linux `7.1.3` bugs!), and built a standalone Linux smartphone OS? Start with our plain-English, 9-module university coursework:
+Want to learn *how* we investigated this phone, wrote five Linux kernel drivers, hunted down real hardware/kernel bugs (including two upstream Linux `7.1.3` bugs!), and built a standalone Linux smartphone OS? Start with our plain-English, 9-module university coursework:
 
 - **[Course Syllabus & Glossary](course/README.md)**
 - **[Module 1](course/01-hardware-discovery-and-safety.md)** — Hardware Forensics, ARM64 Boot Chain & Partition Safety

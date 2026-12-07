@@ -133,7 +133,7 @@ To push a rebuilt kernel, DTB, UCM2 profile, Megapixels config, Server Mode scri
 - **Enter Server Mode** (stops `greetd`/Phosh + desktop daemons, frees **~550 MiB** of RAM leaving **~900+ MiB available**, keeps SSH/Wi-Fi/USB/firewall/swap intact, and launches a ~2 MiB AMOLED console dashboard on `/dev/tty8` under `elogind-inhibit`):
   - Tap **Server Mode** in the Phosh app grid, or run `server-mode on` (or `server-mode on --blank` to start with the AMOLED screen off).
 - **Hardware keys while in Server Mode**:
-  - **Power (short press)**: Toggle AMOLED screen ON / OFF (does not power off the phone).
+  - **Power (short press)**: Toggle AMOLED screen ON / OFF (triggers on key release with `FB_BLANK_POWERDOWN` so the VT console does not wake the panel back up; does not power off the phone).
   - **Vol+ / Vol-**: Cycle through **Full** (Overview), **Ports** (dedicated full-screen list of up to 30 listening sockets), and **Minimal** status views.
   - **Hold Home (2 s)**: Exit Server Mode and restore Phosh GUI on `tty7`.
 - **CLI triggers** (no `sudo` password prompt):
@@ -168,7 +168,7 @@ podman run --rm docker.io/library/alpine:latest uname -a
 
 ## 10. Camera Portal (PipeWire) & `apk` Kernel-Safety Rules
 
-- **GNOME Camera (`snapshot`) & PipeWire**: `snapshot` requests the camera via `xdg-desktop-portal` → PipeWire (`pipewire-spa-libcamera`) → WirePlumber → `libcamera`. `deploy-to-device.sh` enables the OpenRC user services `dbus`, `pipewire`, and `wireplumber` in `~/.config/rc/runlevels/default`. Because `pulseaudio-wireplumber` ships `51-pulseaudio.conf` (`hardware.audio = disabled`), PipeWire handles video/camera streams without conflicting with PulseAudio/QDSP6 audio.
+- **GNOME Camera (`snapshot`) & PipeWire**: `snapshot` requests the camera via `xdg-desktop-portal` → PipeWire (`pipewire-spa-libcamera`) → WirePlumber → `libcamera`. `deploy-to-device.sh` enables the OpenRC user services `dbus`, `pipewire`, and `wireplumber` in `~/.config/rc/runlevels/default`, and patches two upstream Alpine OpenRC bugs (`/etc/user/init.d/wireplumber` `depends()` → `depend()` + `need pipewire`, and `/etc/user/init.d/pipewire` `want wireplumber` → `before wireplumber`) so OpenRC does not hit a circular dependency and skip `wireplumber` at login. Because `pulseaudio-wireplumber` ships `51-pulseaudio.conf` (`hardware.audio = disabled`), PipeWire handles video/camera streams without conflicting with PulseAudio/QDSP6 audio.
 - **Programming Sensors, Camera & Media**: See **[Hardware Sensors, Camera & Media Guide](HARDWARE-API.md)** for Python/Bash examples (`libcamerasrc` + OpenCV, IIO accelerometer/light/proximity, battery, thermals, LEDs, haptics, and `evdev`).
 
 > **Important `apk` Safety Warning**:

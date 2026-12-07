@@ -24,7 +24,7 @@ By working through this course, you will understand how modern mobile computers 
 
 1. **Boot chains & privilege levels**: How an ARM64 System-on-Chip (SoC) boots from ROM through TrustZone (`EL3`) to Linux (`EL1`), and how to verify whether a "32-bit Android phone" can actually run a 64-bit OS.
 2. **Hardware description without BIOS/ACPI**: How ARM Linux uses **Device Trees (`.dts`)** to describe buses, clocks, power rails, and pins.
-3. **Writing real Linux kernel drivers**: How to translate vendor datasheets and register maps into clean Linux drivers across four subsystems—**DRM/MIPI-DSI** (display), **Regulator** (power rails), **Power Supply** (battery fuel gauge), and **Input** (capacitive keys & touch).
+3. **Writing real Linux kernel drivers**: How to translate vendor datasheets and register maps into clean Linux drivers across five subsystems—**DRM/MIPI-DSI** (display), **Regulator/LED** (power rails & rear torch), **Power Supply** (battery fuel gauge), **Input** (capacitive keys & touch), and **V4L2/Media** (front camera sensor).
 4. **Systematic hardware debugging**: How to diagnose silent kernel hangs, clock-gating display freezes, signed-return-value bugs, and an actual upstream Linux `7.1.3` touchscreen register bug.
 5. **Heterogeneous SoCs**: How Linux boots and communicates with three separate co-processors inside the phone (Wi-Fi/BT, Audio DSP, and Cellular LTE Modem) using reserved memory and TrustZone firmware authentication.
 6. **Storage engineering & Linux distribution bring-up**: How to safely repartition eMMC GPT tables without destroying radio calibration/IMEI data, and boot a full standalone Wayland desktop (`Phosh`).
@@ -37,7 +37,7 @@ By working through this course, you will understand how modern mobile computers 
 |---|---|---|
 | **Bootloader (`lk2nd`)** | Working (PR [#790](https://github.com/msm8916-mainline/lk2nd/pull/790)) | [`patches/lk2nd-j2y18lte.patch`](../patches/lk2nd-j2y18lte.patch) |
 | **CPU, RAM, eMMC, microSD** | Working | 4× Cortex-A53 (`aarch64`), 1443 MiB RAM, HS400 eMMC, microSD (`dts/msm8917-samsung-j2y18lte.dts`) |
-| **Display** | Working (dimming WIP) | [`drivers/panel-samsung-ea8061s-ams498qv01.c`](../drivers/panel-samsung-ea8061s-ams498qv01.c) (540×960 Super AMOLED) |
+| **Display** | Working | [`drivers/panel-samsung-ea8061s-ams498qv01.c`](../drivers/panel-samsung-ea8061s-ams498qv01.c) (540×960 Super AMOLED, full cold-init + 62-step AID/ELVSS/Gamma dimming) |
 | **GPU (Adreno 308)** | Working | `msm` DRM + Freedreno (`a300_pm4.fw` / `a300_pfp.fw`), accelerates Wayland (`phoc`) & `libcamera` debayering |
 | **Touchscreen (`IST3038H`)** | Working (fixed upstream bug!) | [`patches/imagis-ist3038h-burst-coord.patch`](../patches/imagis-ist3038h-burst-coord.patch) |
 | **Capacitive Touchkeys** | Working | [`drivers/abov_a96t316.c`](../drivers/abov_a96t316.c) (`fw=0x0b`, Recents & Back keys) |
@@ -48,7 +48,7 @@ By working through this course, you will understand how modern mobile computers 
 | **Wi-Fi & Bluetooth** | Working | `wcn36xx` (`wlan0`) + `btqcomsmd` (`hci0`) via `remoteproc1` |
 | **Audio & Cellular Modem** | Working | QDSP6 `adsp` ALSA UCM2 audio (`pmos/ucm2/`) + Hexagon LTE modem (`qrtr0` / `wwan0` / `ModemManager` / `q6voiced`) + `calls` & `chatty` |
 | **Standalone OS & Storage** | Working | postmarketOS Edge Phosh on merged `p45` (256 MiB `/boot`) + `p46` (14.12 GiB `/`) |
-| **Open Student Projects** | Open | Display dimming, `s2idle` suspend/resume, SM5703 charger/MFD, 8 MP 4-lane rear + ZC535 AF, upstreaming |
+| **Open Student Projects** | Open | MTP smart-dimming / HBM, `s2idle` suspend/resume, SM5703 charger/MFD, 8 MP 4-lane rear + ZC535 AF, upstreaming |
 
 ---
 
