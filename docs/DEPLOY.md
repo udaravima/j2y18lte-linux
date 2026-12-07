@@ -139,11 +139,14 @@ To push a rebuilt kernel, DTB, UCM2 profile, Megapixels config, Server Mode scri
 - **CLI triggers** (no `sudo` password prompt):
   ```bash
   server-mode toggle              # Switch GUI <-> Server Mode
-  server-mode on [--blank]        # Stop GUI, free RAM, show status dashboard
-  server-mode off                 # Stop dashboard and restore Phosh GUI
+  server-mode on [--blank] [--charge-limit 80|--no-charge-limit]
+                                  # Stop GUI, free RAM, show dashboard (80% charge protection by default)
+  server-mode off                 # Stop dashboard, resume normal charging, restore Phosh GUI
   server-mode screen [on|off|toggle]
   server-mode view [full|ports|minimal]
-  server-mode status              # Show current mode, RAM, and IPs
+  server-mode charge-limit [on|off|status|<40-95>]
+                                  # Pause charging above limit (5% hysteresis) via SM5703 charger
+  server-mode status              # Show current mode, RAM, charge limit, and IPs
   ```
 
 ---

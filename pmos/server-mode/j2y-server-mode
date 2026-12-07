@@ -2,8 +2,8 @@
 # j2y-server-mode: Single-trigger GUI-off / RAM-saving server mode for SM-J250Y (j2y18lte)
 #
 # Usage:
-#   server-mode [toggle|on|off|status|screen [on|off|toggle]|view]
-#   server-mode on [--blank] [--keep-modem]
+#   server-mode [toggle|on|off|status|screen [on|off|toggle]|view|charge-limit [80|off|status]]
+#   server-mode on [--blank] [--stop-modem] [--charge-limit <pct>|--no-charge-limit]
 #
 # Stops Phosh/greetd and desktop-only services to free ~500-700+ MiB of RAM,
 # keeping SSH, Wi-Fi, USB networking, firewall, and swap intact, while displaying
@@ -18,6 +18,8 @@ TTY_NUM=8
 TTY_DEV="/dev/tty$TTY_NUM"
 GUI_VT=7
 FONT_FILE="/usr/share/consolefonts/ter-124b.psf.gz"
+CHG_LIMIT_SYSFS="/sys/class/power_supply/sm5703-charger/charge_control_limit"
+DEFAULT_CHARGE_LIMIT=80
 
 # Desktop/mobile-only OpenRC services safe to stop in server mode
 DESKTOP_SERVICES="
@@ -231,14 +233,71 @@ stop_daemons() {
 	fi
 }
 
+set_charge_limit() {
+	mkdir -p "$STATE_DIR"
+	arg="${1:-status}"
+	case "$arg" in
+		status)
+			lim="$(cat "$STATE_DIR/charge-limit" 2>/dev/null || echo 0)"
+			hw="$(cat "$CHG_LIMIT_SYSFS" 2>/dev/null || echo n/a)"
+			cap="$(cat /sys/class/power_supply/sm5703-battery/capacity 2>/dev/null || echo '?')"
+			if [ "$lim" -gt 0 ] 2>/dev/null; then
+				echo "Charge limit: ${lim}% (resume at $((lim - 5))%), hw_paused=${hw}, battery=${cap}%"
+			else
+				echo "Charge limit: OFF, hw_paused=${hw}, battery=${cap}%"
+			fi
+			;;
+		off|0|disable)
+			echo 0 > "$STATE_DIR/charge-limit"
+			[ -w "$CHG_LIMIT_SYSFS" ] && echo 0 > "$CHG_LIMIT_SYSFS" 2>/dev/null || true
+			echo "Charge limit DISABLED (normal charging enabled)."
+			;;
+		on|default)
+			set_charge_limit "$DEFAULT_CHARGE_LIMIT"
+			;;
+		*)
+			case "$arg" in
+				*[!0-9]*|"")
+					echo "Usage: server-mode charge-limit [on|off|status|<40-95>]" >&2
+					exit 1
+					;;
+			esac
+			if [ "$arg" -lt 40 ] || [ "$arg" -gt 95 ]; then
+				echo "Charge limit must be between 40 and 95 (or 'off')." >&2
+				exit 1
+			fi
+			echo "$arg" > "$STATE_DIR/charge-limit"
+			if [ -w "$CHG_LIMIT_SYSFS" ]; then
+				cap="$(cat /sys/class/power_supply/sm5703-battery/capacity 2>/dev/null || echo 0)"
+				if [ "$cap" -ge "$arg" ]; then
+					echo 1 > "$CHG_LIMIT_SYSFS" 2>/dev/null || true
+				else
+					echo 0 > "$CHG_LIMIT_SYSFS" 2>/dev/null || true
+				fi
+			fi
+			echo "Charge limit set to ${arg}% (resume at $((arg - 5))%)."
+			;;
+	esac
+	if [ -f "$STATE_DIR/monitor.pid" ]; then
+		kill -USR1 "$(cat "$STATE_DIR/monitor.pid")" 2>/dev/null || true
+	fi
+}
+
 do_on() {
 	START_BLANK=0
 	STOP_MODEM=0
-	for arg in "$@"; do
-		case "$arg" in
+	CHG_LIMIT="$DEFAULT_CHARGE_LIMIT"
+	while [ $# -gt 0 ]; do
+		case "$1" in
 			--blank|--headless) START_BLANK=1 ;;
 			--stop-modem) STOP_MODEM=1 ;;
+			--no-charge-limit) CHG_LIMIT=0 ;;
+			--charge-limit)
+				shift
+				CHG_LIMIT="${1:-$DEFAULT_CHARGE_LIMIT}"
+				;;
 		esac
+		shift
 	done
 
 	acquire_lock
@@ -256,6 +315,7 @@ do_on() {
 	rm -f "$STATE_DIR/stopped-services" "$STATE_DIR/blanked"
 	touch "$STATE_DIR/stopped-services"
 	echo "full" > "$STATE_DIR/view"
+	echo "$CHG_LIMIT" > "$STATE_DIR/charge-limit"
 
 	# Save current kernel printk level and quiet console noise
 	if [ -r /proc/sys/kernel/printk ]; then
@@ -375,7 +435,9 @@ do_off() {
 
 	# 1. Stop monitor, key listener, and elogind inhibitor
 	stop_daemons
-	rm -f "$STATE_DIR/active" "$STATE_DIR/blanked" "$STATE_DIR/home_down"
+	rm -f "$STATE_DIR/active" "$STATE_DIR/blanked" "$STATE_DIR/home_down" "$STATE_DIR/charge-limit"
+	# Always restore normal battery charging when exiting Server Mode
+	[ -w "$CHG_LIMIT_SYSFS" ] && echo 0 > "$CHG_LIMIT_SYSFS" 2>/dev/null || true
 
 	# Restore console cursor and kernel printk level
 	echo 1 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null || true
@@ -419,8 +481,12 @@ do_status() {
 		screen="on"
 		[ -f "$STATE_DIR/blanked" ] && screen="blanked"
 		view="$(cat "$STATE_DIR/view" 2>/dev/null || echo full)"
+		lim="$(cat "$STATE_DIR/charge-limit" 2>/dev/null || echo 0)"
 		echo "Mode:   SERVER (GUI stopped)"
 		echo "Screen: $screen (view: $view, tty: $TTY_DEV)"
+		if [ "$lim" -gt 0 ] 2>/dev/null; then
+			echo "Charge: limit ${lim}% (hw_paused=$(cat "$CHG_LIMIT_SYSFS" 2>/dev/null || echo n/a))"
+		fi
 	else
 		echo "Mode:   GUI (Phosh / greetd)"
 	fi
@@ -454,20 +520,26 @@ case "$CMD" in
 	view)
 		toggle_view "${1:-next}"
 		;;
+	charge-limit|limit)
+		set_charge_limit "${1:-status}"
+		;;
 	-h|--help|help)
 		cat <<'EOF'
 Usage: server-mode [command] [options]
 
 Commands:
   toggle              Switch between GUI (Phosh) and Server Mode (default)
-  on [--blank] [--stop-modem]
+  on [--blank] [--stop-modem] [--charge-limit <pct>|--no-charge-limit]
                       Stop GUI & desktop services, free RAM, start status display
-  off                 Stop status display and restart Phosh GUI
-  status              Show current mode, RAM usage, and IPs
+                      (defaults to 80% battery charge protection)
+  off                 Stop status display, resume charging, restart Phosh GUI
+  status              Show current mode, RAM usage, charge limit, and IPs
   screen [on|off|toggle]
                       Blank or unblank the AMOLED screen in Server Mode
   view [next|prev|full|ports|minimal]
                       Cycle or select dashboard view (Full / Ports / Minimal)
+  charge-limit [on|off|status|<40-95>]
+                      Set or disable SM5703 battery charge-limit (5% hysteresis)
 
 Hardware keys in Server Mode:
   Power (short press) Toggle screen ON / OFF

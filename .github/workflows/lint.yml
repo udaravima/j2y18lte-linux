@@ -1,0 +1,35 @@
+name: Lint & Blob Guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check POSIX/Bash script syntax
+        run: |
+          set -euo pipefail
+          bash -n scripts/build-and-pack.sh scripts/deploy-to-device.sh
+          sh -n initramfs/init \
+            pmos/05-j2y-firmware.start \
+            pmos/10-podman-rshared.start \
+            pmos/j2y-remoteproc \
+            pmos/server-mode/j2y-server-mode \
+            pmos/server-mode/j2y-status-monitor \
+            pmos/server-mode/j2y-key-listener
+
+      - name: Guard against proprietary firmware blobs or dumps
+        run: |
+          set -euo pipefail
+          FORBIDDEN=$(git ls-files | grep -E '\.(so|so\.[0-9]+|mbn|mdt|bin|img|elf|b[0-9]{2}|fw|dtb|dtbo)$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "ERROR: Forbidden binary/firmware files detected:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          echo "OK: No proprietary blobs or binary dumps in repository."

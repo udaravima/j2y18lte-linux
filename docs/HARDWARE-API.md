@@ -89,6 +89,7 @@ cam -c 2 --capture=5 --file=/tmp/front-#.ppm   # Capture 5 front frames
 | **Proximity** (`Sensortek STK3013`) | IIO (`name=stk3310`) | `in_proximity_raw` (higher = closer) |
 | **PMIC ADC** (`PM8937 VADC`) | IIO (`name=200f000.spmi:pmic@0:adc@3100`) | `in_temp8_input`, `in_voltage*_input` |
 | **Battery / Fuel Gauge** (`SM5703 FG`) | `/sys/class/power_supply/sm5703-battery/` | `capacity` (%), `status`, `voltage_now` (µV), `current_now` (µA), `temp` (0.1 °C) |
+| **Charger & Charge Limit** (`SM5703`) | `/sys/class/power_supply/sm5703-charger/` | `online`, `status`, `charge_control_limit` (`0`=charge / `1`=pause), `current_max`, `constant_charge_current_max`, `constant_charge_voltage_max` |
 | **Thermal Zones** | `/sys/class/hwmon/hwmon*` (`cpu0_thermal`..`cpu3_thermal`, `gpu_thermal`, `pm8937_thermal`, `camera_thermal`, `sm5703_battery`) | `temp1_input` (m°C -> ÷ 1000) |
 | **Rear Torch / Flashlight** (`SM5703`) | `/sys/class/leds/white:torch/brightness` | Integer `0` (off) .. `12` (max) |
 | **Front Selfie LED** (`KTD2692`) | `/sys/class/leds/led/brightness` | Integer `0` (off) .. `8` (max) |

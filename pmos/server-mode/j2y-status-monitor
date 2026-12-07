@@ -5,6 +5,7 @@
 
 TTY="${1:-/dev/tty8}"
 STATE_DIR="/run/j2y-server-mode"
+CHG_LIMIT_SYSFS="/sys/class/power_supply/sm5703-charger/charge_control_limit"
 INTERVAL=2
 
 mkdir -p "$STATE_DIR"
@@ -81,6 +82,26 @@ color_bat() {
 		printf '%s' "$YLW"
 	else
 		printf '%s' "$GRN"
+	fi
+}
+
+enforce_charge_limit() {
+	[ -w "$CHG_LIMIT_SYSFS" ] || return 0
+	lim="$(cat "$STATE_DIR/charge-limit" 2>/dev/null || echo 0)"
+	case "$lim" in
+		*[!0-9]*|"") return 0 ;;
+	esac
+	[ "$lim" -ge 40 ] && [ "$lim" -le 95 ] || return 0
+	cap="$(cat /sys/class/power_supply/sm5703-battery/capacity 2>/dev/null || echo -1)"
+	case "$cap" in
+		*[!0-9]*|"") return 0 ;;
+	esac
+	cur="$(cat "$CHG_LIMIT_SYSFS" 2>/dev/null || echo 0)"
+	low=$((lim - 5))
+	if [ "$cap" -ge "$lim" ] && [ "$cur" != "1" ]; then
+		echo 1 > "$CHG_LIMIT_SYSFS" 2>/dev/null || true
+	elif [ "$cap" -le "$low" ] && [ "$cur" != "0" ]; then
+		echo 0 > "$CHG_LIMIT_SYSFS" 2>/dev/null || true
 	fi
 }
 
@@ -174,6 +195,16 @@ render_frame() {
 		Full)        bat_short="Full   " ;;
 		*)           bat_short="$(printf '%.7s' "$bat_stat")" ;;
 	esac
+	chg_lim="$(cat "$STATE_DIR/charge-limit" 2>/dev/null || echo 0)"
+	chg_paused="$(cat "$CHG_LIMIT_SYSFS" 2>/dev/null || echo 0)"
+	chg_tag=""
+	if [ "$chg_lim" -gt 0 ] 2>/dev/null; then
+		if [ "$chg_paused" = "1" ]; then
+			chg_tag=" [HOLD ${chg_lim}%]"
+		else
+			chg_tag=" [LIM ${chg_lim}%]"
+		fi
+	fi
 
 	# Network IPs & RX/TX rate
 	wlan_ip="$(ip -4 -o addr show dev wlan0 2>/dev/null | awk '{sub(/\/.*/, "", $4); print $4; exit}')"
@@ -318,7 +349,7 @@ EOF
 			printf ' %sAvail:%s %s%4d MiB%s   %sSwp:%s %d/%dM%s\n' "$DIM" "$RST" "$GRN" "$mem_avail" "$RST" "$DIM" "$RST" "$swp_used" "$swp_tot" "$EL"
 
 			printf ' %sBAT%s %s[%s]%s %3d%% %s%s\n' "$CYN" "$RST" "$bat_c" "$(make_bar "$bat_cap" 16)" "$RST" "$bat_cap" "$bat_short" "$EL"
-			printf ' %s%sV   %dmA   %sC%s%s\n' "$DIM" "$bat_v" "$bat_ma" "$bat_t" "$RST" "$EL"
+			printf ' %s%sV   %dmA   %sC%s%s%s\n' "$DIM" "$bat_v" "$bat_ma" "$bat_t" "$CYN" "$chg_tag" "$RST$EL"
 
 			printf ' %sDSK%s %s%s\n' "$CYN" "$RST" "$DSK_LINE" "$EL"
 			printf ' %s------------------------------------------%s%s\n' "$DIM" "$RST" "$EL"
@@ -370,6 +401,7 @@ EOF
 }
 
 while [ -f "$STATE_DIR/active" ]; do
+	enforce_charge_limit
 	if [ -f "$STATE_DIR/blanked" ]; then
 		sleep 2 &
 		wait $! 2>/dev/null || true
