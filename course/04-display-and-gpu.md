@@ -109,6 +109,9 @@ msm_dpu 1a01000.display-controller: [drm] fb0: msmdrmfb frame buffer device
 ```
 On the very first boot with our driver, **4 full-color Tux penguins and crisp Linux kernel boot logs appeared on the 540×960 Super AMOLED screen!**
 
+> **Real-World Hardware Note — OEM AMOLED vs. Aftermarket TFT Replacement Screens**:
+> When debugging why Samsung's 62-step AID/ELVSS/Gamma brightness dimming worked on community OEM `EA8061S` AMOLED phones (`youheng7185/linux_j2y18lte`) but did not visibly dim our test unit, we read the panel's live MIPI-DSI registers (`0x04 = 40 00 02`, `0x0A = 9C`) and compared them with stock Android's bootlog (`0xC8[33] = 00 ... 00`, all-zero factory OLED MTP calibration) — plus noticed a glowing white backlight behind blank black pixels. That revealed our test phone had a **third-party TFT LCD replacement** whose flex bridge spoofs the `EA8061S` ID (`0x400002`) so stock Android accepts it, while ignoring OLED AID dimming commands (powering off cleanly when `unprepare()` cuts `vdd_lcd_3p0` GPIO 64). Always verify whether a secondhand test phone still has its original factory panel before assuming a driver bug!
+
 ---
 
 ## 4.5 Lab 4 & Review Questions
