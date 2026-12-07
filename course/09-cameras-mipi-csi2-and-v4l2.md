@@ -17,13 +17,24 @@ Plug a USB webcam into a laptop and a single `/dev/video0` node immediately stre
 ```
 
 Every block has a specific job:
-1. **Image Sensor (`hi846` @ `0x20`)**: Captures photons onto a pixel grid covered by a **Bayer color filter array** (alternating Green, Blue, Red pixels — here `SGBRG10`, 10 bits per pixel) and blasts raw pixel streams over high-speed differential **MIPI-CSI2** lanes.
+1. **Image Sensor (`hi846` @ `0x20`, `s5k5e3yx` @ `0x10`)**: Captures photons onto a pixel grid covered by a **Bayer color filter array** (alternating Green, Blue, Red pixels — `SGBRG10` on rear `HI-846`, `SGRBG10` on front `S5K5E3YX`, 10 bits per pixel) and blasts raw pixel streams over high-speed differential **MIPI-CSI2** lanes.
 2. **CCI (Camera Control Interface, `cci@1b0c000`)**: A dedicated dual-master I2C controller inside Qualcomm's camera block (`cci_i2c0` on GPIOs 29/30 for rear, `cci_i2c1` on GPIOs 31/32 for front) used to configure sensor registers, read calibration EEPROMs, and drive autofocus motors.
-3. **CSIPHY (`msm_csiphy0/1`)**: Analog physical receiver that locks onto the sensor's MIPI-CSI2 clock and data lanes.
-4. **CSID (`msm_csid0/1/2`)**: CSI Decoder — unpacks MIPI-CSI2 packets, checks checksums, and includes a built-in **Test Pattern Generator (TPG)**!
-5. **ISPIF (`msm_ispif0`)**: Routes decoded streams from any CSID to any VFE input.
-6. **VFE (`msm_vfe0/1`, Video Front End)**: Writes incoming lines into RAM via DMA (`IOMMU`) and fires `SOF` (Start of Frame) and `EOF` (End of Frame) interrupts so `/dev/video0` hands completed buffers to userspace.
-7. **Userspace ISP (`libcamera` SoftISP + Adreno 308 GPU, or Megapixels)**: Converts raw 10-bit Bayer data (`SGBRG10P`) into full-color RGB images (**debayering**), running Auto Exposure (AE) and Auto White Balance (AWB).
+3. **VCM Autofocus Actuator (`ZC535` @ `0x0c` on `cci_i2c0`)**: A Voice Coil Motor driver IC with a 10-bit DAC (`0..1023`) that varies coil current to physically slide the rear camera lens barrel along the optical axis for near/far focus.
+4. **CSIPHY (`msm_csiphy0/1`)**: Analog physical receiver that locks onto the sensor's MIPI-CSI2 clock and data lanes (`4` data lanes on `csiphy0` for 8 MP rear, `2` data lanes on `csiphy1` for 5 MP front).
+5. **CSID (`msm_csid0/1/2`)**: CSI Decoder — unpacks MIPI-CSI2 packets, checks checksums, and includes a built-in **Test Pattern Generator (TPG)**!
+6. **ISPIF (`msm_ispif0`)**: Routes decoded streams from any CSID to any VFE input.
+7. **VFE (`msm_vfe0/1`, Video Front End)**: Writes incoming lines into RAM via DMA (`IOMMU`) and fires `SOF` (Start of Frame) and `EOF` (End of Frame) interrupts so `/dev/video0` hands completed buffers to userspace.
+8. **Userspace ISP (`libcamera` SoftISP or Megapixels GPU shaders)**: Converts raw 10-bit Bayer data (`SGBRG10P`/`SGRBG10P`) into full-color RGB images (**debayering**), running Auto Exposure (AE), Auto White Balance (AWB), Black Level subtraction, and Color Correction Matrices (CCM).
+
+### Complete Camera Hardware Mapping (`SM-J250Y` / `j2y18lte`)
+
+| Component | I2C Bus & 7-bit Addr | Clocks & GPIOs | Power Rails | MIPI-CSI2 Lanes & Link Freq | Mainline Linux Driver / Entity |
+|---|---|---|---|---|---|
+| **Rear 8 MP Sensor** (`SK Hynix HI-846`, ID `0x0846`) | `cci_i2c0` (GPIO 29/30) @ `0x20` | `MCLK0` = GPIO 26 (`24 MHz`), `RESET0` = GPIO 36 (active-low) | `vdda` = `pm8937_l22` (2.8 V), `vddd` = `reg_cam_vdig` (GPIO 92, 1.2 V), `vddio` = `reg_cam_vio` (GPIO 39, 1.8 V) | `CSIPHY0`: `clock-lanes=<7>`, `data-lanes=<0 1 2 3>` (4-lane); `200`/`360 MHz` (`720 Mbps/lane` @ 8 MP 30 fps) | `hi846.ko` (`hi846 6-0020`, `SGBRG10_1X10`, `rotation=270`) |
+| **Rear Autofocus VCM** (`Zinitix ZC535`, ID `0x53 0x03`) | `cci_i2c0` (GPIO 29/30) @ `0x0c` (8-bit `0x18`) | None (I2C controlled) | `vdd` = `pm8937_l10` (2.8 V VAF), `vin` = `reg_cam_vio` (GPIO 39, 1.8 V) | Linked to `hi846` via DT `lens-focus = <&rear_cam_vcm>` | `dw9768.ko` (`dw9768 6-000c`, `MEDIA_ENT_F_LENS`, `V4L2_CID_FOCUS_ABSOLUTE` `0..1023`) |
+| **Rear Module EEPROM** (`ZC535` embedded eFlash) | `cci_i2c0` (GPIO 29/30) @ `0x58` (8-bit `0xB0`) | None (8-byte max CCI read chunks) | `pm8937_l10` + `reg_cam_vio` | — | Factory calibration / module ID (`Y08QFKA00QM`) |
+| **Front 5 MP Sensor** (`Samsung S5K5E3YX`, ID `0x5e30`) | `cci_i2c1` (GPIO 31/32) @ `0x10` | `MCLK1` = GPIO 27 (`24 MHz`), `RESET1` = GPIO 38 (active-low) | `vdda` = `pm8937_l22`, `vddd` = `reg_cam_vdig`, `vddio` = `reg_cam_vio` | `CSIPHY1`: `clock-lanes=<7>`, `data-lanes=<0 1>` (2-lane); `448 MHz` (`179.2 Mpix/s`) | `s5k5e3yx.ko` (`s5k5e3yx 7-0010`, `SGRBG10_1X10`, `rotation=270`) |
+| **Rear / Front Flash LEDs** | SM5703 (`0x49`) / KTD2692 (GPIO 40) | Single-wire pulse on GPIO 40 (front) | Battery / SM5703 boost | — | `/sys/class/leds/white:torch` (rear) & `/sys/class/leds/led` (front) |
 
 ---
 
@@ -153,7 +164,31 @@ Two practical integration details show how Device Tree metadata flows all the wa
 
 ---
 
-## 9.5 Lab 9 & Review Questions
+## 9.5 Full 8 MP 4-Lane Capture, ZC535 Autofocus & `libcamera` SoftISP Internals
+
+Getting 2-lane `1632×1224` streaming was milestone one; unlocking the rear camera's full hardware capabilities taught three more classic embedded Linux lessons:
+
+### 1. Upgrading `HI-846` from 2-Lane to Full 8 MP (`3264×2448 @ 30 fps`) 4-Lane
+- **Bandwidth Math**: A full 8 MP frame has `LLP = 3800` pixels/line × `FLL = 2526` lines/frame × `30 fps` ≈ **`288 Mpix/s`**. At `10 bits/pixel`, that is **`2,880 Mbps`** total — far above 2-lane MIPI-CSI2 capacity, so it requires all **4 data lanes** (`data-lanes = <0 1 2 3>` on `csiphy0`, `720 Mbps/lane` = **`360 MHz` DDR link frequency**).
+- **Hidden Driver Traps We Fixed in `hi846.c`** ([`patches/hi846-fix-streaming-and-4lane.patch`](../patches/hi846-fix-streaming-and-4lane.patch)):
+  1. Upstream `hi846.c` already had `hi846_init_4lane[]` containing the exact `3264×2448` register block (`0x0cc0 × 0x0990`, `0x0f2a = 0x4124`), but never added a `3264×2448` entry to `supported_modes[]` or `360 MHz` to `hi846_link_freqs[]`.
+  2. `hi846_init_controls()` initialized `V4L2_CID_PIXEL_RATE`'s maximum to the initial mode's rate (`160 Mpix/s`), which would silently clamp `3264×2448`'s `288 Mpix/s`! Widening the max to the highest link frequency fixed it.
+  3. **Shared-Rail Reset Timing Bug (`-ENXIO`)**: Once `dw9768` shared `reg_cam_vio` (`1.8 V`, GPIO 39) with `hi846`, back-to-back captures hit `i2c_master_send != 4: -6` (`-ENXIO`) because upstream `hi846_power_on()` only waited **`30–60 µs`** after releasing `reset`! Explicitly asserting `rst_gpio`, waiting `2 ms` after enabling rails + MCLK, releasing `rst_gpio`, and waiting `5 ms` fixed back-to-back captures 100% (`30.00` / `30.01 fps`, exact `9,987,840` bytes/frame).
+
+### 2. Wiring & Proving the ZC535 VCM Autofocus Actuator (`0x0c`)
+- **Live Silicon Verification**: With `dw9768.ko` bound to `actuator@c` (`vdd-supply = <&pm8937_l10>` 2.8 V, `vin-supply = <&reg_cam_vio>` 1.8 V) and linked to `hi846` via `lens-focus = <&rear_cam_vcm>`, direct I2C readback of registers `0x00..0x07` on `/dev/i2c-6` (`0x0c`) revealed:
+  - `0x00 = 0x53`, `0x01 = 0x03` → **Zinitix `ZC533`/`ZC535` Silicon ID!**
+  - `0x02` = Power-down/Active control (`0x00` = active, `0x01` = power-down).
+  - `0x03` / `0x04` = 10-bit DAC position MSB/LSB (`focus_absolute=100` → `0x00 0x64`, `700` → `0x02 0xbc`, `0` → `0x00 0x00`), verified with zero I2C errors across 6 concurrent `hi846` captures.
+- **Why Linux Camera Apps Don't Auto-Focus Yet**: Even though the kernel exposes `/dev/v4l-subdev*` (`MEDIA_ENT_F_LENS`, `V4L2_CID_FOCUS_ABSOLUTE`) and links it to `hi846`, **`libcamera v0.8.0`'s `simple` pipeline + `softisp` IPA does not implement Contrast-Detection Autofocus (CDAF) yet**. Manual focus works today via `v4l2-ctl`, and automatic CDAF will activate automatically once upstream `libcamera` SoftISP AF lands.
+
+### 3. `libcamera` SoftISP Tuning (`hi846.yaml` / `s5k5e3yx.yaml`) & Why Preview Speed Differs Between Apps
+- **Fixing a `640×2448` Distortion Bug**: Upstream `libcamera`'s shipped `hi846.yaml` set `options: max_output_width: 640 / max_output_height: 480`, which clamped width to `640` while leaving height at `2448` (`640×2448`!). Adding clean tuning profiles in [`pmos/libcamera/hi846.yaml`](../pmos/libcamera/hi846.yaml) and [`pmos/libcamera/s5k5e3yx.yaml`](../pmos/libcamera/s5k5e3yx.yaml) (with `BlackLevel: 4096`, `Awb`, `Ccm`, `Adjust`, `Agc`) restored proper 4:3 full-resolution `3256×2448` (rear) and `2568×1932` (front) RGB output.
+- **CPU SoftISP (`snapshot`) vs. GPU Shaders (`megapixels`)**: Because MSM8917 has no mainline Qualcomm hardware ISP, `libcamera`'s SoftISP runs debayering + CCM on the 4× 1.4 GHz Cortex-A53 CPUs, so GNOME Camera (`snapshot`) feels heavier at high preview resolutions; **Megapixels** (configured in [`pmos/megapixels/samsung,j2y18lte.conf`](../pmos/megapixels/samsung,j2y18lte.conf) with `3264×2448` 8 MP mode + rear torch `FlashPath`) debayers live viewfinder frames on the **Adreno 308 GPU** via OpenGL ES shaders and stays smooth.
+
+---
+
+## 9.6 Lab 9 & Review Questions
 
 ### Hands-On Lab 9
 1. **MIPI RAW10 Packing Math**: Each row of `1632` pixels in `SGBRG10P` (`pGAA`) packs 4 10-bit pixels into 5 bytes (the 4 MSBs in bytes 0–3, and the 4 pairs of 2 LSBs in byte 4). Verify by hand why the stride is `2040` bytes/line and one `1632×1224` raw frame is `2,496,960` bytes (~2.38 MiB).

@@ -39,16 +39,17 @@ By working through this course, you will understand how modern mobile computers 
 | **CPU, RAM, eMMC, microSD** | Working | 4× Cortex-A53 (`aarch64`), 1443 MiB RAM, HS400 eMMC, microSD (`dts/msm8917-samsung-j2y18lte.dts`) |
 | **Display** | Working | [`drivers/panel-samsung-ea8061s-ams498qv01.c`](../drivers/panel-samsung-ea8061s-ams498qv01.c) (540×960 Super AMOLED, full cold-init + 62-step AID/ELVSS/Gamma dimming) |
 | **GPU (Adreno 308)** | Working | `msm` DRM + Freedreno (`a300_pm4.fw` / `a300_pfp.fw`), accelerates Wayland (`phoc`) & `libcamera` debayering |
-| **Touchscreen (`IST3038H`)** | Working (fixed upstream bug!) | [`patches/imagis-ist3038h-burst-coord.patch`](../patches/imagis-ist3038h-burst-coord.patch) |
+| **Touchscreen (`IST3038H`)** | Working (2 upstream fixes!) | [`patches/imagis-ist3038h-burst-coord.patch`](../patches/imagis-ist3038h-burst-coord.patch) & [`patches/imagis-fix-suspend-null-deref.patch`](../patches/imagis-fix-suspend-null-deref.patch) |
 | **Capacitive Touchkeys** | Working | [`drivers/abov_a96t316.c`](../drivers/abov_a96t316.c) (`fw=0x0b`, Recents & Back keys) |
 | **Physical Keys & Haptics** | Working | Power, Vol±, Home + `regulator-haptic` vibration motor |
-| **SM5703 PMIC, Torch & Battery** | Working | [`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c) (6 rails + `white:torch` rear flashlight), [`drivers/sm5703_fg.c`](../drivers/sm5703_fg.c), upstream `sm5703-muic` |
+| **SM5703 PMIC, Charger, OTG & Torch** | Working | [`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c) (6 rails + `sm5703_vbus` 5 V OTG + `sm5703-charger` 80% limit + `white:torch`), [`drivers/sm5703_fg.c`](../drivers/sm5703_fg.c), upstream `sm5703-muic` |
 | **Sensors & Front Flash** | Working | `st,lis2hh12` accelerometer (with `mount-matrix`), `sensortek,stk3013` prox/light, `kinetic,ktd2692` front selfie LED |
-| **Cameras (`HI-846` + `S5K5E3YX`)** | **Both Working!** | Rear `hi846` ([`patches/hi846-fix-streaming-and-4lane.patch`](../patches/hi846-fix-streaming-and-4lane.patch)) + Front `s5k5e3yx` ([`drivers/s5k5e3yx.c`](../drivers/s5k5e3yx.c)) on `qcom-camss`, `libcamera`, PipeWire/`snapshot` & Megapixels |
-| **Wi-Fi & Bluetooth** | Working | `wcn36xx` (`wlan0`) + `btqcomsmd` (`hci0`) via `remoteproc1` |
-| **Audio & Cellular Modem** | Working | QDSP6 `adsp` ALSA UCM2 audio (`pmos/ucm2/`) + Hexagon LTE modem (`qrtr0` / `wwan0` / `ModemManager` / `q6voiced`) + `calls` & `chatty` |
-| **Standalone OS & Storage** | Working | postmarketOS Edge Phosh on merged `p45` (256 MiB `/boot`) + `p46` (14.12 GiB `/`) |
-| **Open Student Projects** | Open | MTP smart-dimming / HBM, `s2idle` suspend/resume, SM5703 charger/MFD, 8 MP 4-lane rear + ZC535 AF, upstreaming |
+| **Cameras (`HI-846` 8 MP + `ZC535` AF + `S5K5E3YX` 5 MP)** | **All Working!** | Rear 4-lane 8 MP `hi846` ([`patches/hi846-fix-streaming-and-4lane.patch`](../patches/hi846-fix-streaming-and-4lane.patch)) + `ZC535` VCM autofocus (`dw9768` @ `0x0c`) + Front 5 MP `s5k5e3yx` ([`drivers/s5k5e3yx.c`](../drivers/s5k5e3yx.c)) + `pmos/libcamera/` SoftISP tuning & Megapixels |
+| **Wi-Fi, Hotspot & Bluetooth** | Working | `wcn36xx` (`wlan0`, STA + AP hotspot w/ `nft_masq`/`dnsmasq`) + `btqcomsmd` (`hci0`, PulseAudio A2DP) via `remoteproc1` |
+| **Audio, Cellular Modem & GPS** | Working | QDSP6 `adsp` ALSA UCM2 audio (`pmos/ucm2/`) + Hexagon LTE modem (`qrtr0` / `wwan0` / `ModemManager` / `q6voiced`) + GNSS/GPS (`modem-gnss` + GeoClue + XTRA A-GPS) |
+| **Suspend / Resume (`s2idle`)** | Working | Fixed upstream `imagis.c` NULL-deref (`90 ms` suspend, `185 ms` resume, RTC & Power wake) |
+| **Standalone OS, Server Mode & Podman** | Working | postmarketOS Edge Phosh on `p45` (256 MiB `/boot`) + `p46` (14.12 GiB `/`), Server Mode (`80%` battery hold), Rootless Podman |
+| **Open Student Projects** | Open | MTP smart-dimming / HBM, SM5703 MFD split, power profiling, `libcamera` SoftISP CDAF autofocus, upstreaming |
 
 ---
 

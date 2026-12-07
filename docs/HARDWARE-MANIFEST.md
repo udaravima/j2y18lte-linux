@@ -18,20 +18,20 @@ Audited from live device (`dmesg`, `last_kmsg`, `getprop`, raw GPT, raw partitio
 | Subsystem | Chip / Details | Bus / GPIOs / Supplies | Mainline Driver |
 |---|---|---|---|
 | **Main PMIC** | Qualcomm **PM8937** (no PMI8937) | SPMI + RPM regulators | `qcom-spmi-pmic`, `qcom-smd-rpm` |
-| **External PMIC/MFD** | **Silicon Mitus SM5703** | `i2c-gpio` SDA=18 SCL=19 @ `0x49`, IRQ=35, MRSTB=125, CHG_EN=129 | `drivers/sm5703-regulator.c` (6 rails + rear torch LED `white:torch` working) |
+| **External PMIC/MFD** | **Silicon Mitus SM5703** | `i2c-gpio` SDA=18 SCL=19 @ `0x49`, IRQ=35, MRSTB=125, `nCHG`=129 (active-low) | `drivers/sm5703-regulator.c` (6 rails + `sm5703_vbus` 5 V OTG + `sm5703-charger` w/ 80% hold + rear torch `white:torch` — working) |
 | **MUIC** | **SM5703 MUIC** | `i2c-gpio` SDA=16 SCL=17 @ `0x25`, IRQ=28 | `extcon-sm5502` (`siliconmitus,sm5703-muic`) — working |
 | **Fuel Gauge** | **SM5703 FG** | `i2c-gpio` SDA=6 SCL=7 @ `0x71`, BAT_INT=45, FUEL_INT=63 | `drivers/sm5703_fg.c` (`siliconmitus,sm5703-fg`) — working |
-| **Display Panel** | **Samsung `EA8061S_AMS498QV01`** (540×960 qHD Super AMOLED, 2 DSI lanes, video mode, AID backlight) | Reset=GPIO 60, 3.0V EN=GPIO 64, EL_DET=GPIO 85; DSI `l2`/`l6`; `cont_splash` `0xA8000000` (3 MiB) | `drivers/panel-samsung-ea8061s-ams498qv01.c` — working |
-| **GPU** | **Adreno 308** | Integrated (`a300_pm4.fw` + `a300_pfp.fw` from `p45`) | `msm` DRM / Freedreno — working |
-| **Touchscreen** | **Imagis IST3038H** | `blsp1_i2c3` (`78b7000.i2c`, GPIO 10/11) @ `0x50`, IRQ=65, PWR=91 | `imagis` + `patches/imagis-ist3038h-burst-coord.patch` — working |
+| **Display Panel** | **Samsung `EA8061S_AMS498QV01`** (540×960 qHD Super AMOLED, 2 DSI lanes, video mode, 62-step AID backlight) | Reset=GPIO 60, 3.0V EN=GPIO 64, EL_DET=GPIO 85; DSI `l2`/`l6`; `cont_splash` `0xA8000000` (3 MiB) | `drivers/panel-samsung-ea8061s-ams498qv01.c` — working |
+| **GPU** | **Adreno 308** | Integrated (`a300_pm4.fw` + `a300_pfp.fw` from `p45`, devfreq `19.2–598 MHz`) | `msm` DRM / Freedreno — working |
+| **Touchscreen** | **Imagis IST3038H** | `blsp1_i2c3` (`78b7000.i2c`, GPIO 10/11) @ `0x50`, IRQ=65, PWR=91 | `imagis` + `patches/imagis-ist3038h-burst-coord.patch` + `patches/imagis-fix-suspend-null-deref.patch` — working |
 | **Touchkeys** | **ABOV A96T316AU** | `i2c-gpio` SDA=20 SCL=21 @ `0x20`, IRQ=124, PWR=95 | `drivers/abov_a96t316.c` (`abov,a96t316`) — working |
-| **Wi-Fi / BT** | **Qualcomm Pronto v3 WCNSS (`WCN3610V1`)** | GPIOs 76–80; `l5`/`l7`/`l9`/`l19`; blobs in `/firmware/image/wcnss.*` | `qcom_wcnss_pil` + `wcn36xx` + BT SMD |
-| **Modem / ADSP** | **MSM8917 Hexagon QDSP6** | Blobs in `/firmware-modem/image/modem.*`, `adsp.*`, `mba.mbn` | `qcom_q6v5_mss` + QRTR + ModemManager |
-| **Audio** | **PM8937 Cajon / MSM8x16 WCD** | Earjack DET=61, KEY=93, VADC MPP2 | `pm8916-wcd` + `alsa-ucm-conf` |
-| **Sensors** | **STMicro K2HH** accel (`0x1D`, IRQ=42) + **STK3013** prox (`0x48`, IRQ=43) | `blsp2` (`7af6000.i2c`, GPIO 22/23) | `st_accel` (`st,lis2hh12`), `stk3310` |
-| **Keys & Haptics** | Home=128, Vol+=127, Vol-/Pwr=PM8937 PON; ERM motor on SM5703 LDO2 (3.3V) | TLMM + SPMI | `gpio-keys`, `pm8941-pwrkey`, `regulator-haptic` |
-| **Storage** | **14.67 GiB Samsung eMMC `QE66MB`** (`7824900.sdhci`) + **microSD** (`7864900.sdhci`, CD=GPIO 67) | eMMC `l8`/`l5`; SD `l11`/`l12` | `sdhci-msm` |
-| **Cameras** | Rear **SK Hynix HI-846** 8 MP (`0x20`, chip ID `08 46`, ZC535 AF `0x0c`, EEPROM `0x58` `Y08QFKA00QM`) + Front **Samsung S5K5E3YX** 5 MP (`0x10`, chip ID `0x5e30`) + SM5703/KTD2692 flash | `cci_i2c0` (GPIO 29/30) / `cci_i2c1` (GPIO 31/32), `MCLK0`=GPIO 26 / `MCLK1`=GPIO 27, `RESET0`=GPIO 36 / `RESET1`=GPIO 38, `VIO`=GPIO 39, `VDIG`=GPIO 92, `VANA`=`pm8937_l22`, `VAF`=`pm8937_l10` | `qcom-camss` + `hi846` (`patches/hi846-fix-streaming-and-4lane.patch`) + custom `s5k5e3yx.c` (`drivers/s5k5e3yx.c`) — **Both Rear & Front working** (`libcamera`, PipeWire/`snapshot`, Megapixels) |
+| **Wi-Fi / BT** | **Qualcomm Pronto v3 WCNSS (`WCN3610V1`)** | GPIOs 76–80; `l5`/`l7`/`l9`/`l19`; blobs in `/firmware/image/wcnss.*` | `qcom_wcnss_pil` + `wcn36xx` (STA + AP hotspot w/ `nft_masq`) + `btqcomsmd` (PulseAudio A2DP) — working |
+| **Modem / ADSP / GNSS** | **MSM8917 Hexagon QDSP6 + GNSS** | Blobs in `/firmware-modem/image/modem.*`, `adsp.*`, `mba.mbn`; `gps_mem` 2 MiB | `qcom_q6v5_mss` + QRTR + ModemManager + `modem-gnss` + GeoClue — working |
+| **Audio** | **PM8937 Cajon / MSM8x16 WCD** | Earjack DET=61, KEY=93, VADC MPP2 (internal MBHC) | `pm8916-wcd` + `alsa-ucm-conf` (`pmos/ucm2/`) — working |
+| **Sensors** | **STMicro K2HH** accel (`0x1D`, IRQ=42) + **STK3013** prox (`0x48`, IRQ=43) | `blsp2` (`7af6000.i2c`, GPIO 22/23) | `st_accel` (`st,lis2hh12` w/ `mount-matrix`), `stk3310` — working |
+| **Keys & Haptics** | Home=128, Vol+=127, Vol-/Pwr=PM8937 PON; ERM motor on SM5703 LDO2 (3.3V) | TLMM + SPMI | `gpio-keys`, `pm8941-pwrkey`, `regulator-haptic` — working |
+| **Storage** | **14.67 GiB Samsung eMMC `QE66MB`** (`7824900.sdhci`) + **microSD** (`7864900.sdhci`, CD=GPIO 67) | eMMC `l8`/`l5`; SD `l11`/`l12` | `sdhci-msm` — working |
+| **Cameras & AF** | Rear **SK Hynix HI-846** 8 MP 4-lane (`0x20`, ID `08 46`) + **Zinitix ZC535** VCM AF (`0x0c`, ID `53 03`) & EEPROM (`0x58` `Y08QFKA00QM`); Front **Samsung S5K5E3YX** 5 MP 2-lane (`0x10`, ID `5e30`); SM5703/KTD2692 flash | `cci_i2c0` (GPIO 29/30) / `cci_i2c1` (GPIO 31/32), `MCLK0`=GPIO 26 / `MCLK1`=GPIO 27, `RESET0`=GPIO 36 / `RESET1`=GPIO 38, `VIO`=GPIO 39, `VDIG`=GPIO 92, `VANA`=`pm8937_l22`, `VAF`=`pm8937_l10`, `CSIPHY0` 4-lane / `CSIPHY1` 2-lane | `qcom-camss` + `hi846` (`patches/hi846-fix-streaming-and-4lane.patch`) + `dw9768` (`lens-focus`) + `drivers/s5k5e3yx.c` + `pmos/libcamera/` & `pmos/megapixels/` — **All working** |
 
 ## 3. Reserved Memory Map (Rev04)
 - `tzapp_mem`: `0x84300000` (`0x00d00000`, 13 MiB)

@@ -12,7 +12,7 @@ All open-source code for this port is published across three clean repositories:
 |---|---|---|
 | **`j2y18lte-linux`** (this repo) | `main` — https://github.com/udaravima/j2y18lte-linux | Coursework, hardware manifest, DTS, drivers, patches, postmarketOS configs, build scripts |
 | **`lk2nd`** (fork + upstream PR [#790](https://github.com/msm8916-mainline/lk2nd/pull/790)) | `j2y18lte` — https://github.com/udaravima/lk2nd/tree/j2y18lte | Secondary bootloader (`lk2nd-msm8952`) with `j2y18lte` board definition |
-| **`linux`** (msm89x7 7.1.3 fork) | `j2y18lte-7.1.3` — https://github.com/udaravima/linux/tree/j2y18lte-7.1.3 | Mainline Linux `7.1.3` with full `j2y18lte` support (includes `imagis.c` burst-coord fix, `abov_a96t316`, `sm5703-regulator` + rear torch, `sm5703_fg`, `ea8061s` panel, `hi846.c` streaming fix, and `s5k5e3yx` front camera driver) |
+| **`linux`** (msm89x7 7.1.3 fork) | `j2y18lte-7.1.3` — https://github.com/udaravima/linux/tree/j2y18lte-7.1.3 | Mainline Linux `7.1.3` with full `j2y18lte` support (`imagis.c` burst + suspend fixes, `abov_a96t316`, `sm5703-regulator` + charger + 5 V OTG + rear torch, `sm5703_fg`, `ea8061s` panel, `hi846.c` 4-lane 8 MP + reset fix, `dw9768` ZC535 VCM, and `s5k5e3yx` front camera driver) |
 
 ---
 
@@ -94,30 +94,29 @@ This port already boots a usable Linux smartphone, which makes it an **ideal pla
 - **Open problem**: Read per-panel factory MTP calibration bytes (`0xC8` over MIPI-DSI read) to implement Samsung's per-candela smart-dimming gamma interpolation (replacing the fixed 360-nit curve), plus optional High Brightness Mode (HBM, 500 nit) and Automatic Current Limiting (ACL) sysfs/DRM properties.
 - **Deliverable**: Color-accurate low-nit OLED gamma calibration and HBM outdoor mode.
 
-### Capstone 2 (Intermediate): SM5703 Charger Driver & Clean MFD Refactor
-- **Current state**: Our `sm5703-regulator.c` controls all 6 voltage rails **plus the rear camera torch LED** (`/sys/class/leds/white:torch`), `sm5703_fg.c` reads live battery telemetry, and `extcon-sm5502` detects USB/charger plug events.
-- **Open problem**: Add programmable charging current control (500 mA USB SDP vs. 1000 mA wall DCP, charge termination, OTG 5 V boost mode) and refactor `sm5703` into a clean Linux MFD (`drivers/mfd/sm5703.c`) with separate regulator, charger, and flash/torch LED child cells.
-- **Deliverable**: Unified MFD + regulator + charger + LED driver series aligned with upstream Linux DT bindings.
+### Capstone 2 (Intermediate): Clean SM5703 MFD Split & Programmable Current Limits
+- **Current state**: Our unified `sm5703-regulator.c` already drives all 6 voltage rails, the rear torch LED (`/sys/class/leds/white:torch`), 5 V / 0.9 A USB OTG VBUS boost (`sm5703_vbus`), and `/sys/class/power_supply/sm5703-charger` (`nCHG` GPIO 129 hardware charge pause used by Server Mode's 80% battery protection), alongside `sm5703_fg.c` and `extcon-sm5502`.
+- **Open problem**: Refactor the monolithic `sm5703-regulator.c` into an upstream-ready Linux MFD (`drivers/mfd/sm5703.c`) with separate regulator, charger (auto-tuning 500 mA USB SDP vs. 1000 mA wall DCP current limits from MUIC extcon notifications), and flash/torch LED child cells + YAML DT bindings.
+- **Deliverable**: Upstream-submittable MFD + regulator + charger + LED driver series.
 
-### Capstone 3 (Intermediate): `s2idle` Suspend/Resume & Power Profiling
-- **Current state**: Active Phosh works smoothly and `sm5703_fg` exposes live microamp discharge current (`current_now`), but automatic battery suspend is temporarily disabled because entering `s2idle` hangs display/SSH wake-up.
-- **Open problem**: Capture `pm_trace` / `ramoops` / `initcall_debug` across suspend & resume to find which driver (panel, touch, WCNSS, or modem) blocks resume; measure active vs. screen-off vs. deep-suspend (`mem`) current draw; add optional regulator handling to upstream `drivers/iio/light/stk3310.c`.
-- **Deliverable**: Reliable suspend/resume with Power/Home wake + quantitative mW power benchmark report.
+### Capstone 3 (Intermediate): Deep Power Profiling & Suspend Optimization
+- **Current state**: `s2idle` suspend/resume is **working** after we fixed an upstream Linux `7.1.3` NULL-pointer dereference in `imagis.c` (`patches/imagis-fix-suspend-null-deref.patch`), achieving `90 ms` suspend, `185 ms` resume, and automatic Wi-Fi reconnect in `1 s`.
+- **Open problem**: Use `sm5703_fg`'s live microamp telemetry (`current_now`) to benchmark active vs. screen-off vs. `s2idle` vs. Server Mode power draw; hunt down any residual wakeup sources or idle power leaks (e.g., add proper runtime-PM regulator handling to upstream `drivers/iio/light/stk3310.c` instead of `regulator-always-on`).
+- **Deliverable**: Quantitative mW power benchmark report + upstream `stk3310` regulator/runtime-PM patch.
 
-### Capstone 4 (Advanced): Rear 8 MP Full-Res (`4-Lane`), ZC535 Autofocus & `libcamera` ISP Tuning
-- **Current state**: **Both** cameras stream live over `qcom-camss` + `libcamera` (Adreno 308 GPU debayering), PipeWire/GNOME Camera (`snapshot`), and Megapixels — Rear **SK Hynix `HI-846`** (`1632×1224@30fps` & `1280×720@88fps`, 2-lane) and Front 5 MP **Samsung `S5K5E3YX`** (`drivers/s5k5e3yx.c`, `2576×1932` / `2560×1440@30fps` / `640×480@120fps`; see **[Module 9](09-cameras-mipi-csi2-and-v4l2.md)**).
+### Capstone 4 (Advanced): `libcamera` SoftISP Contrast-Detection Autofocus (CDAF) & GPU Debayering
+- **Current state**: **Both** cameras stream at full resolution — Rear 8 MP **SK Hynix `HI-846`** (`3264×2448@30fps` over 4 MIPI lanes + **ZC535** VCM autofocus wired on `0x0c` via `dw9768` + `lens-focus`) and Front 5 MP **Samsung `S5K5E3YX`** (`2576×1932@30fps`), with `libcamera` tuning profiles (`hi846.yaml`, `s5k5e3yx.yaml`) and dual-camera Megapixels (see **[Module 9](09-cameras-mipi-csi2-and-v4l2.md)**).
 - **Open problem**:
-  1. Add a full 8 MP (`3264×2448`, 4-lane) capture mode to `hi846.c` and verify `CSIPHY0` 4-lane link frequencies on `msm8917`.
-  2. Wire the rear **ZC535** VCM autofocus actuator (`0x0c` on `cci_i2c0`) as a V4L2 lens subdev linked via `lens-focus` in the Device Tree.
-  3. Author calibrated `libcamera` SoftISP tuning files (`hi846.yaml` and `s5k5e3yx.yaml`) for color correction matrices, black levels, and lens shading.
-- **Deliverable**: Full 8 MP autofocus rear capture + calibrated color/AWB profiles for both cameras.
+  1. Implement Contrast-Detection Autofocus (CDAF) in `libcamera`'s `softisp` IPA (driving our already-working `dw9768` `V4L2_CID_FOCUS_ABSOLUTE` lens subdev) or build a userspace autofocus helper for Megapixels.
+  2. Calibrate per-sensor `hi846` and `s5k5e3yx` Color Correction Matrices (CCM) against a ColorChecker chart and profile GPU vs. CPU debayering throughput on Adreno 308.
+- **Deliverable**: Real-time tap-to-focus / continuous autofocus in Linux camera apps + measured color accuracy & FPS report.
 
 ### Capstone 5 (Community / Open Source): Full Upstreaming & postmarketOS Packaging
-- **Current state**: `lk2nd` PR [#790](https://github.com/msm8916-mainline/lk2nd/pull/790) is open; kernel commits are pushed on GitHub (`udaravima/linux`).
+- **Current state**: `lk2nd` PR [#790](https://github.com/msm8916-mainline/lk2nd/pull/790) is open; 4-commit PR branch `pr/youheng-j2y18lte-fixes` is pushed; kernel commits are live on GitHub (`udaravima/linux`).
 - **Open problem**:
-  1. Submit **two real upstream Linux kernel bug fixes** to mailing lists:
-     - `imagis.c` **IST3038H burst-access fix** (`patches/imagis-ist3038h-burst-coord.patch`) → `linux-input`.
-     - `hi846.c` **`pm_runtime_get_if_in_use()` positive return + 4-lane fix** (`patches/hi846-fix-streaming-and-4lane.patch`) → `linux-media`!
+  1. Submit **three real upstream Linux kernel bug fixes** to mailing lists:
+     - `imagis.c` **IST3038H burst-access fix** (`patches/imagis-ist3038h-burst-coord.patch`) + **missing `i2c_set_clientdata()` suspend NULL-deref fix** (`patches/imagis-fix-suspend-null-deref.patch`) → `linux-input`.
+     - `hi846.c` **`pm_runtime_get_if_in_use()` positive return + 4-lane 8 MP + reset-timing fix** (`patches/hi846-fix-streaming-and-4lane.patch`) & `s5k5e3yx.c` → `linux-media`.
   2. Submit the `j2y18lte` kernel commits to **https://codeberg.org/msm89x7-mainline/linux/** (upstream `msm89x7` kernel).
   3. Open a Merge Request on **https://gitlab.postmarketos.org/postmarketOS/pmaports** adding `device-samsung-j2y18lte` so anyone can install postmarketOS with `pmbootstrap init`!
 

@@ -99,7 +99,23 @@ Look at what `adsp` booting did automatically:
 
 ---
 
-## 6.5 Lab 6 & Review Questions
+## 6.5 GNSS / GPS, Wi-Fi Hotspot & Bluetooth Audio Stacks
+
+Once the three co-processors (`adsp`, `wcnss`, `mpss`) are running, several higher-level smartphone features ride directly on top of the same IPC channels without any extra kernel drivers:
+
+1. **Qualcomm GNSS / GPS (`MPSS` → `QRTR` → `ModemManager` → `GeoClue`)**:
+   - The MSM8917's GPS/GLONASS receiver runs inside the **MPSS modem DSP** (using the 2 MiB `gps_mem` reserved region) and speaks Qualcomm's **QMI LOC** protocol over `qrtr://0`.
+   - At boot, the `modem-gnss` OpenRC service unlocks mobile-terminated GNSS and enables all NMEA sentence types (`qmicli -d qrtr://0 --loc-set-nmea-types=all`).
+   - **ModemManager** exposes `gps-raw`, `gps-nmea`, `agps-msa`, `agps-msb`, and **Qualcomm XTRA A-GPS** ephemeris injection (`xtrapath1..3.izatcloud.net/xtra3grc.bin`) for fast cold fixes, while **GeoClue** (`/etc/geoclue/geoclue.conf` with `[modem-gps] enable=true`) automatically powers GNSS on demand when GUI map apps (`gnome-maps`, `pure-maps`) request location.
+2. **Wi-Fi Hotspot (`wcn36xx` AP Mode + `nftables` NAT)**:
+   - `wcn36xx` advertises `managed`, `AP`, `AP/VLAN`, `IBSS`, and `monitor` interface modes (`iw list`).
+   - Combined with `wpa_supplicant` (`CONFIG_AP`), `dnsmasq` (DHCP/DNS), and kernel `nf_tables` / `nft_nat` / `nft_masq` modules, NetworkManager's hotspot feature turns `wlan0` into a standard Wi-Fi access point with IPv4 masquerading.
+3. **Bluetooth A2DP / HFP Audio (`btqcomsmd` + BlueZ + PulseAudio)**:
+   - Bluetooth runs over WCNSS SMD (`hci0`, `btqcomsmd`), managed by `bluez` and routed into PulseAudio 17 via `module-bluetooth-policy`, `module-bluetooth-discover`, and `module-bluez5-discover` for wireless headphones and speakers.
+
+---
+
+## 6.6 Lab 6 & Review Questions
 
 ### Hands-On Lab 6
 1. Open [`docs/dmesg-full-hardware-7.1.3.log`](../docs/dmesg-full-hardware-7.1.3.log) and inspect the `OF: reserved mem:` lines at timestamp `0.000000`. Draw a memory map diagram from `0x84300000` to `0xa8300000` and confirm that no two regions overlap.

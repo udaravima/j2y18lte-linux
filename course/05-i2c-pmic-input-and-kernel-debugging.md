@@ -41,12 +41,19 @@ Before writing new C code, always check what mainline Linux `7.1.3` **already ha
 
 Three chips had **no driver in `linux-msm89x7`**, so we audited their registers in Samsung's `3.18.120` source and wrote clean, minimal mainline-style drivers:
 
-### Driver 1: SM5703 PMIC Regulators & Rear Torch LED ([`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c))
-- **Address**: `0x49` on `i2c-sm5703`.
-- **Registers**: Device ID at `0x1E` (reads `0x01`); `USBLDO1/2` fixed 4.8 V enable bits in `0x0C` (bits 6 & 7); `LDO1` (`0x1A`), `LDO2` (`0x1B`), `LDO3` (`0x1C`) each use bit 3 for enable and bits `[2:0]` to index `[1.5, 1.8, 2.6, 2.8, 3.0, 3.3, 3.3, 3.3] V`; `BUCK` (`0x1D`) uses bit 6 for enable and bits `[4:0]` for `1.0..3.0 V`.
-- **Rear Flashlight (`SM5703 FLED`)**: Also registered as a Linux LED class device (`/sys/class/leds/white:torch`, brightness `0..12` = 20–130 mA via `FLED_CNTL1`/`FLED_CNTL3`). One subtle PMIC detail: the SM5703's `CNTL` mode register (`0x09`) must switch to `FLASH_BOOST` (`0x06`) when running on battery, or stay in `CHARGING_ON` (`0x05`) when `VBUSOK` (USB power) is present! Naming the LED `white:torch` makes `feedbackd` and Phosh's quick-settings **Torch toggle & brightness slider** pick it up automatically.
-- **Linux abstraction**: Uses `devm_regmap_init_i2c()` + `regulator_ops` (`regulator_enable_regmap`, `regulator_list_voltage_table`, etc.) + `devm_led_classdev_register()` so Linux manages all 6 rails and the rear flashlight automatically.
-- **Payoff**: The instant `sm5703_ldo1` (`proximity_vdd`, 2.8 V) turned on, **STK3013 proximity/light immediately probed** (`in_proximity_raw=91`, `in_illuminance_raw=46`)! `sm5703_ldo2` (`motor_regulator`, 3.3 V) enabled the **vibration motor**, and `white:torch` enabled the **rear flashlight**!
+### Driver 1: SM5703 PMIC — Unified Regulators, Charger, 5 V OTG Boost & Rear Torch ([`drivers/sm5703-regulator.c`](../drivers/sm5703-regulator.c))
+- **Address**: `0x49` on `i2c-sm5703` (plus hardware charge-enable pin `nCHG` on **GPIO 129**, active-low).
+- **Voltage Rails**: Device ID at `0x1E` (reads `0x01`); `USBLDO1/2` fixed 4.8 V enable bits in `0x0C` (bits 6 & 7); `LDO1` (`0x1A`), `LDO2` (`0x1B`), `LDO3` (`0x1C`) each use bit 3 for enable and bits `[2:0]` to index `[1.5, 1.8, 2.6, 2.8, 3.0, 3.3, 3.3, 3.3] V`; `BUCK` (`0x1D`) uses bit 6 for enable and bits `[4:0]` for `1.0..3.0 V`.
+- **Unified Operation Mode State Machine (`SM5703_REG_CNTL` = `0x0c`, `sm5703_update_opmode_locked()`)**: One critical PMIC engineering lesson is that the SM5703 shares a **single internal boost/buck switching stage** across three mutually interacting features—charging, 5 V USB OTG host power, and the rear flash LED—controlled by bits `[2:0]` of `0x0c`:
+  - `0x04` (`CHARGING_OFF`): USB VBUS still powers the phone's `VSYS` rail, while battery charging is paused (paired with `nCHG` GPIO 129 deasserted HIGH).
+  - `0x05` (`CHARGING_ON`): Normal battery charging from USB/wall input (also powers rear torch when `VBUSOK` is present).
+  - `0x06` (`FLASH_BOOST`, 4.5 V): Boosts battery voltage to drive the rear torch LED when unplugged.
+  - `0x07` (`USB_OTG`, 5.0 V / 0.9 A current limit, `BSTOUT = 5.0 V`): Boosts battery voltage onto USB VBUS to power unpowered OTG peripherals (mice, keyboards, flash drives, USB-serial dongles) *and* can simultaneously power the rear torch!
+- **Three Linux Abstractions from One Driver**:
+  1. **Regulators (`regulator_ops`)**: 6 LDO/Buck rails + `sm5703_vbus` (wired as `vbus-supply = <&sm5703_vbus>` on `&usb`, so plugging a passive micro-USB OTG adapter automatically switches `ci_hdrc` to host mode and turns on 5 V VBUS!).
+  2. **Rear Flashlight (`devm_led_classdev_register`)**: `/sys/class/leds/white:torch` (`0..12` = 20–130 mA via `FLED_CNTL1`/`FLED_CNTL3`), picked up automatically by `feedbackd` and Phosh's Torch quick-setting toggle.
+  3. **Charger Power Supply (`devm_power_supply_register`, `POWER_SUPPLY_TYPE_USB`)**: `/sys/class/power_supply/sm5703-charger/` exposing `online`, `status`, `current_max`, `constant_charge_current_max`, `constant_charge_voltage_max` (`4.35 V`), and `charge_control_limit` (`0` = normal charging, `1` = hardware charge pause). **Server Mode** (`pmos/server-mode/`) uses this to cap 24/7 plugged-in battery charge at **80%** (with 75% resume hysteresis) to prevent battery swelling!
+- **Payoff**: Turning on `sm5703_ldo1` (`2.8 V`) immediately brought up **STK3013** proximity/light; `sm5703_ldo2` (`3.3 V`) enabled the **vibration motor**; `white:torch` enabled the **rear flashlight**; `sm5703_vbus` unlocked **unpowered USB OTG**; and `sm5703-charger` unlocked **hardware 80% battery protection**!
 
 ### Driver 2: SM5703 Battery Fuel Gauge ([`drivers/sm5703_fg.c`](../drivers/sm5703_fg.c))
 - **Address**: `0x71` on `i2c-fg`.

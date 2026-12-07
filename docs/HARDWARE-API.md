@@ -50,16 +50,21 @@ raw = subprocess.check_output(cmd)
 img = np.frombuffer(raw, dtype=np.uint8).reshape((h, w, 3))
 ```
 
-### Option C — Quick CLI Capture (`cam`)
+### Option C — Quick CLI Capture (`cam`) & Manual Rear Focus (`ZC535` VCM)
 ```sh
-cam -l                                         # List cameras (1=Back hi846, 2=Front s5k5e3yx)
-cam -c 1 --capture=5 --file=/tmp/rear-#.ppm    # Capture 5 rear frames
-cam -c 2 --capture=5 --file=/tmp/front-#.ppm   # Capture 5 front frames
+cam -l                                                      # List cameras (1=Front s5k5e3yx, 2=Back hi846)
+cam -c 2 --capture=5 -s role=still -F/tmp/rear8mp-#.ppm     # Full 8 MP rear still (3256x2448 RGB)
+cam -c 2 --capture=5 -s role=raw,width=3264,height=2448     # Full 8 MP rear raw10 (30 fps)
+cam -c 1 --capture=5 -s role=still -F/tmp/front5mp-#.ppm    # Full 5 MP front still (2568x1932 RGB)
+
+# Manual Rear Lens Focus (ZC535 VCM @ 0x0c via dw9768, 0=infinity .. 1023=macro)
+v4l2-ctl -d "$(media-ctl -e 'dw9768 6-000c')" --set-ctrl focus_absolute=450
 ```
+*(Note: `libcamera v0.8.0`'s `simple`/`softisp` IPA does not implement automatic Contrast-Detection Autofocus yet, so the kernel VCM subdev is controlled manually via `v4l2-ctl` until upstream SoftISP AF lands.)*
 
 ### Desktop Camera Apps
-- **GNOME Camera (`snapshot`)**: Connects via `xdg-desktop-portal` → PipeWire (`pipewire-spa-libcamera`) → WirePlumber → `libcamera`, exposing both **Built-in Back Camera** (`hi846`) and **Built-in Front Camera** (`s5k5e3yx`). Requires OpenRC user services `dbus`, `pipewire`, and `wireplumber` enabled in `~/.config/rc/runlevels/default` (handled automatically by `scripts/deploy-to-device.sh`).
-- **Megapixels (`megapixels`)**: Drives `qcom-camss` directly for both Rear (`hi846`, `Rotate: 270;`) and Front (`s5k5e3yx`, `Rotate: 270;`, `Mirror: true;`) using `/usr/share/megapixels/config/samsung,j2y18lte.conf`.
+- **Megapixels (`megapixels`)** *(Recommended for smooth live preview)*: Drives `qcom-camss` directly using Adreno 308 OpenGL ES GPU shaders for debayering, supporting Rear 8 MP (`hi846`, `3264×2448`, `Rotate: 270;`, rear torch `FlashPath: "/sys/class/leds/white:torch"`) and Front 5 MP (`s5k5e3yx`, `2576×1932`, `Rotate: 270;`, `Mirror: true;`) via `/usr/share/megapixels/config/samsung,j2y18lte.conf`.
+- **GNOME Camera (`snapshot`)**: Connects via `xdg-desktop-portal` → PipeWire (`pipewire-spa-libcamera`) → WirePlumber → `libcamera` using `/usr/share/libcamera/ipa/softisp/{hi846,s5k5e3yx}.yaml`. Because SoftISP debayers on the Cortex-A53 CPU cores, high-res live preview is heavier than Megapixels. Requires OpenRC user services `dbus`, `pipewire`, and `wireplumber` (configured automatically by `scripts/deploy-to-device.sh`).
 
 ---
 
@@ -95,7 +100,9 @@ cam -c 2 --capture=5 --file=/tmp/front-#.ppm   # Capture 5 front frames
 | **Front Selfie LED** (`KTD2692`) | `/sys/class/leds/led/brightness` | Integer `0` (off) .. `8` (max) |
 | **Vibration Motor** (`regulator-haptic`) | Input FF (`name=regulator-haptic`) | Linux Force-Feedback (`evdev` `FF_RUMBLE` / `fbcli`) |
 | **Buttons, Touchkeys & Headset Jack** | Input (`pm8941_pwrkey`, `pm8941_resin`, `GPIO Buttons`, `ABOV A96T316 Touchkeys`, `samsung-j2y18lte Headset Jack`) | Standard Linux `evdev` key/switch events |
-| **USB OTG Host (`5 V` VBUS)** | `/sys/class/extcon/extcon0/state`, `/sys/devices/platform/soc@0/78db000.usb/ci_hdrc.0/role`, `sm5703_vbus` regulator | Automatic `USB-HOST=1` + 5 V (`0.9 A`) VBUS boost on unpowered OTG adapters (USB mice, keyboards, storage) |
+| **Rear Autofocus VCM** (`Zinitix ZC535`) | V4L2 Lens (`media-ctl -e 'dw9768 6-000c'`) | `V4L2_CID_FOCUS_ABSOLUTE` (`0` = infinity .. `1023` = macro, `pm8937_l10` `2.8 V`) |
+| **GNSS / GPS** (`Qualcomm MPSS LOC`) | `ModemManager` (`qrtr://0`) + `GeoClue` | `mmcli -m 0 --location-enable-gps-nmea --location-enable-gps-raw`, XTRA A-GPS (`xtra3grc.bin`) |
+| **USB OTG Host (`5 V` VBUS)** | `/sys/class/extcon/extcon0/state`, `/sys/devices/platform/soc@0/78db000.usb/ci_hdrc.0/role`, `sm5703_vbus` regulator | Automatic `USB-HOST=1` + 5 V (`0.9 A`) VBUS boost on unpowered OTG adapters (USB mice, keyboards, storage, audio, serial) |
 
 ---
 
@@ -146,6 +153,12 @@ echo 0 | sudo tee /sys/class/leds/led/brightness
 
 # 6. Trigger haptic buzz (via feedbackd)
 fbcli -E message-new-instant
+
+# 7. GPS / GNSS (stand outdoors or near a window; turn off afterward to save battery)
+sudo mmcli -m 0 --location-enable-gps-raw --location-enable-gps-nmea
+sudo mmcli -m 0 --location-set-gps-refresh-rate=1
+sudo mmcli -m 0 --location-get
+sudo mmcli -m 0 --location-disable-gps-raw --location-disable-gps-nmea
 ```
 
 ---
