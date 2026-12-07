@@ -50,7 +50,7 @@ if [ -n "$SSH_TARGET" ]; then
         set -e
         cp /boot/vmlinuz /boot/vmlinuz.bak 2>/dev/null || true
         cp /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb.bak 2>/dev/null || true
-        mkdir -p /boot/dtbs/qcom /boot/extlinux /mnt/modem /mnt/apnhlos /usr/share/deviceinfo /usr/share/megapixels/config /usr/local/bin /usr/local/libexec /etc/sudoers.d /usr/share/applications
+        mkdir -p /boot/dtbs/qcom /boot/extlinux /mnt/modem /mnt/apnhlos /usr/share/deviceinfo /usr/share/megapixels/config /usr/share/libcamera/ipa/softisp /usr/local/bin /usr/local/libexec /etc/sudoers.d /usr/share/applications
         cp /tmp/j2y-vmlinuz /boot/vmlinuz
         cp /tmp/j2y.dtb /boot/dtbs/qcom/msm8917-samsung-j2y18lte.dtb
         mkdir -p /tmp/j2y-pmos && tar -xf /tmp/j2y-pmos.tar -C /tmp/j2y-pmos
@@ -64,6 +64,7 @@ if [ -n "$SSH_TARGET" ]; then
         cp /tmp/j2y-pmos/10-podman-rshared.start /etc/local.d/ && chmod +x /etc/local.d/10-podman-rshared.start
         cp -a /tmp/j2y-pmos/ucm2/* /usr/share/alsa/ucm2/
         cp -a /tmp/j2y-pmos/megapixels/* /usr/share/megapixels/config/
+        cp -a /tmp/j2y-pmos/libcamera/* /usr/share/libcamera/ipa/softisp/
         install -m 0755 /tmp/j2y-pmos/server-mode/j2y-server-mode /usr/local/bin/j2y-server-mode
         ln -sf /usr/local/bin/j2y-server-mode /usr/local/bin/server-mode
         install -m 0755 /tmp/j2y-pmos/server-mode/j2y-status-monitor /usr/local/libexec/j2y-status-monitor
@@ -125,6 +126,7 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
              "$TARGET_ROOT/etc/udev/rules.d" "$TARGET_ROOT/usr/share/deviceinfo" \
              "$TARGET_ROOT/usr/share/alsa/ucm2" \
              "$TARGET_ROOT/usr/share/megapixels/config" \
+             "$TARGET_ROOT/usr/share/libcamera/ipa/softisp" \
              "$TARGET_ROOT/usr/local/bin" "$TARGET_ROOT/usr/local/libexec" \
              "$TARGET_ROOT/etc/sudoers.d" "$TARGET_ROOT/usr/share/applications" \
              "$TARGET_ROOT/usr/lib/firmware/qcom" "$TARGET_ROOT/usr/lib/firmware/wlan/prima"
@@ -140,6 +142,7 @@ elif [ -n "$TARGET_ROOT" ] && [ -n "$TARGET_BOOT" ]; then
     cp "$REPO/pmos/deviceinfo" "$TARGET_ROOT/usr/share/deviceinfo/deviceinfo"
     cp -a "$REPO/pmos/ucm2/"* "$TARGET_ROOT/usr/share/alsa/ucm2/"
     cp -a "$REPO/pmos/megapixels/"* "$TARGET_ROOT/usr/share/megapixels/config/"
+    cp -a "$REPO/pmos/libcamera/"* "$TARGET_ROOT/usr/share/libcamera/ipa/softisp/"
     install -m 0755 "$REPO/pmos/server-mode/j2y-server-mode" "$TARGET_ROOT/usr/local/bin/j2y-server-mode"
     ln -sf /usr/local/bin/j2y-server-mode "$TARGET_ROOT/usr/local/bin/server-mode"
     install -m 0755 "$REPO/pmos/server-mode/j2y-status-monitor" "$TARGET_ROOT/usr/local/libexec/j2y-status-monitor"

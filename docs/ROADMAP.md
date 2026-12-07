@@ -1,11 +1,12 @@
 # Samsung Galaxy J2 Pro 2018 (`j2y18lte`) — Work Tracker & Roadmap
 
 **Last updated:** 2026-12-07  
-**Current kernel branch:** [`j2y18lte-7.1.3`](https://github.com/udaravima/linux/tree/j2y18lte-7.1.3) (`c87278bd3`)
+**Current kernel branch:** [`j2y18lte-7.1.3`](https://github.com/udaravima/linux/tree/j2y18lte-7.1.3) (`dbfe6ef2c`)
 
 ---
 
 ## Recently Completed
+- [x] **Rear Camera 8 MP 4-Lane (`hi846`) + ZC535 VCM Autofocus (`0x0c`) + `libcamera` SoftISP Tuning** — Added full `3264×2448` 4-lane mode (`360 MHz` link freq / `720 Mbps/lane`) and power-on reset timing fix to `hi846.c` (verified live at `30.00 fps`, `9,987,840` bytes/frame RAW10 & `3256×2448` SoftISP RGB); wired ZC535 VCM (`0x0c` on `cci_i2c0`, chip ID `0x53 0x03`, `dw9768` driver + `pm8937_l10` `2.8 V`, verified `focus_absolute` `0..1023` register readback + concurrent capture); added `pmos/libcamera/{hi846.yaml,s5k5e3yx.yaml}` and upgraded `pmos/megapixels/samsung,j2y18lte.conf` with 8 MP mode + rear torch flash.
 - [x] **`s2idle` Suspend / Resume Fixed (`imagis.c` upstream NULL deref)** — Found missing `i2c_set_clientdata(i2c, ts)` in upstream `drivers/input/touchscreen/imagis.c` via `console-ramoops-0` (`imagis_suspend+0x1c`). Verified live with `rtcwake -m mem -s 5` (`90 ms` suspend, `185 ms` resume, `pm8xxx_rtc_alarm` wake, `1 s` Wi-Fi reconnect). Exported standalone patch [`patches/imagis-fix-suspend-null-deref.patch`](../patches/imagis-fix-suspend-null-deref.patch).
 - [x] **Unpowered USB OTG Host (`sm5703_vbus` 5 V / 0.9 A boost)** — Verified live with a passive micro-USB OTG adapter + USB optical mouse; clean return to `gadget` mode on unplug.
 - [x] **Built-in OTG Peripheral Suite** — `usb-storage`, `vfat` + `exfat`, `hid-generic` + Logitech wireless HID, USB Ethernet (`cdc_ether`, `rndis_host`), USB Audio (`snd-usb-audio`), and USB-to-Serial (`ch341`, `cp210x`, `ftdi_sio`).
@@ -20,8 +21,6 @@
 ## Pending — Hardware & OS Backlog
 - [ ] **Live SIM Card Telephony Verification** *(High — phone readiness)*  
   Insert SIM and test voice calls (`calls` + `q6voiced` + earpiece), SMS (`chatty`), LTE mobile data (`wwan0` + `ModemManager`), and 3.5 mm wired headset mic/jack switching.
-- [ ] **Rear Camera 8 MP 4-Lane + ZC535 Autofocus (`0x0c`) + `libcamera` Tuning** *(Medium)*  
-  Both rear (`hi846`) and front (`s5k5e3yx`) stream cleanly in 2-lane mode; remaining work is 4-lane full-res `hi846` mode, ZC535 VCM autofocus driver/wiring, and `hi846.yaml` / `s5k5e3yx.yaml` color tuning.
 - [ ] **Aftermarket TFT LCD Brightness Dimming** *(Paused / Low)*  
   OEM AMOLED dimming is done. Our test unit's third-party TFT LCD bridge ignores OLED AID and 8-bit DCS `0x51`; `12-bit 0x51` and varying `0xCA` gamma remain untested if ever revisited.
 
