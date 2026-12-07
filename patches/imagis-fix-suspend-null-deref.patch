@@ -1,0 +1,26 @@
+From c87278bd3a4c0d120586bb676be501cdc87b4cec Mon Sep 17 00:00:00 2001
+From: Udara Vimarsha <udaravima@gmail.com>
+Date: Mon, 7 Dec 2026 08:59:09 +0530
+Subject: [PATCH] Input: imagis - set i2c clientdata in probe to fix NULL deref
+ on suspend
+
+Signed-off-by: Udara Vimarsha <udaravima@gmail.com>
+---
+ drivers/input/touchscreen/imagis.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/input/touchscreen/imagis.c b/drivers/input/touchscreen/imagis.c
+index 4c9eb174b..b205ee2fe 100644
+--- a/drivers/input/touchscreen/imagis.c
++++ b/drivers/input/touchscreen/imagis.c
+@@ -310,6 +310,7 @@ static int imagis_probe(struct i2c_client *i2c)
+ 		return -ENOMEM;
+ 
+ 	ts->client = i2c;
++	i2c_set_clientdata(i2c, ts);
+ 
+ 	ts->tdata = device_get_match_data(dev);
+ 	if (!ts->tdata) {
+-- 
+2.53.0
+

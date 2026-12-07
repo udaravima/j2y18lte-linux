@@ -1,11 +1,12 @@
 # Samsung Galaxy J2 Pro 2018 (`j2y18lte`) — Work Tracker & Roadmap
 
 **Last updated:** 2026-12-07  
-**Current kernel branch:** [`j2y18lte-7.1.3`](https://github.com/udaravima/linux/tree/j2y18lte-7.1.3) (`ed00504c0`)
+**Current kernel branch:** [`j2y18lte-7.1.3`](https://github.com/udaravima/linux/tree/j2y18lte-7.1.3) (`c87278bd3`)
 
 ---
 
 ## Recently Completed
+- [x] **`s2idle` Suspend / Resume Fixed (`imagis.c` upstream NULL deref)** — Found missing `i2c_set_clientdata(i2c, ts)` in upstream `drivers/input/touchscreen/imagis.c` via `console-ramoops-0` (`imagis_suspend+0x1c`). Verified live with `rtcwake -m mem -s 5` (`90 ms` suspend, `185 ms` resume, `pm8xxx_rtc_alarm` wake, `1 s` Wi-Fi reconnect). Exported standalone patch [`patches/imagis-fix-suspend-null-deref.patch`](../patches/imagis-fix-suspend-null-deref.patch).
 - [x] **Unpowered USB OTG Host (`sm5703_vbus` 5 V / 0.9 A boost)** — Verified live with a passive micro-USB OTG adapter + USB optical mouse; clean return to `gadget` mode on unplug.
 - [x] **Built-in OTG Peripheral Suite** — `usb-storage`, `vfat` + `exfat`, `hid-generic` + Logitech wireless HID, USB Ethernet (`cdc_ether`, `rndis_host`), USB Audio (`snd-usb-audio`), and USB-to-Serial (`ch341`, `cp210x`, `ftdi_sio`).
 - [x] **SM5703 Charger Power Supply & 80% Server Mode Battery Protection** — `/sys/class/power_supply/sm5703-charger` + `nCHG` GPIO 129 (`charge_control_limit`), auto-enabled at `80%` (`75%` resume hysteresis) in `server-mode on` and auto-restored on exit.
@@ -16,8 +17,6 @@
 ---
 
 ## Pending — Hardware & OS Backlog
-- [ ] **`s2idle` Suspend / Resume** *(High — power efficiency)*  
-  Currently hangs on resume; worked around by disabling auto-suspend in Phosh and inhibiting sleep in Server Mode.
 - [ ] **Live SIM Card Telephony Verification** *(High — phone readiness)*  
   Insert SIM and test voice calls (`calls` + `q6voiced` + earpiece), SMS (`chatty`), LTE mobile data (`wwan0` + `ModemManager`), and 3.5 mm wired headset mic/jack switching.
 - [ ] **Rear Camera 8 MP 4-Lane + ZC535 Autofocus (`0x0c`) + `libcamera` Tuning** *(Medium)*  
@@ -31,7 +30,7 @@
 - [ ] **Submit PR to `youheng7185/linux_j2y18lte`**  
   Branch `pr/youheng-j2y18lte-fixes` (`55f7b8e68`) is pushed and compile-tested (`imagis` burst fix, vibrator/front flash/accel `mount-matrix`/`ramoops`, `ea8061s` cold-init/unblank recovery).
 - [ ] **Upstream Patches & Drivers**
-  - `linux-input`: `imagis.c` IST3038H `IST3038H_BURST_ACCESS` fix
+  - `linux-input`: `imagis.c` IST3038H `IST3038H_BURST_ACCESS` fix + `i2c_set_clientdata()` suspend NULL-deref fix
   - `linux-media`: `hi846.c` `pm_runtime_get_if_in_use()` bugfix + `s5k5e3yx.c` front camera driver
   - `msm89x7-mainline/linux`: `msm8917-samsung-j2y18lte.dts`, `ea8061s`, `abov_a96t316`, `sm5703`
   - `postmarketOS/pmaports`: `device-samsung-j2y18lte` packaging
