@@ -67,9 +67,9 @@ Three chips had **no driver in `linux-msm89x7`**, so we audited their registers 
 
 ---
 
-## 5.4 Four Classic Systems Bugs We Caught & Fixed
+## 5.4 Five Classic Systems Bugs We Caught & Fixed
 
-These four real bugs are textbook Computer Science lessons—worth studying carefully!
+These five real bugs are textbook Computer Science lessons—worth studying carefully!
 
 ### Real Bug #6: Negative Return Value Confused with `-errno` (`sm5703_fg.c`)
 - **Symptom in `dmesg`**:
@@ -119,6 +119,21 @@ These four real bugs are textbook Computer Science lessons—worth studying care
   1. **Boot time**: After enabling its 2.8 V rail (`GPIO 95`), the MCU takes **~150 ms** to boot its firmware — our initial 60 ms delay queried it while it was still in reset!
   2. **I2C framing**: Standard `i2c_smbus_read_byte_data()` sends `[START | addr+W | reg | REPEATED-START | addr+R | byte | STOP]`. The ABOV firmware only responds reliably to **two separate single-message transactions** with an explicit `STOP` in between: first `i2c_transfer(write reg + STOP)`, then `i2c_transfer(read byte + STOP)`.
 - **Verification**: Updating `ABOV_RESET_DELAY_MS` to `150` and splitting the I2C read immediately returned **`fw=0x0b`** and fired live `KEY_BACK` / `KEY_APPSELECT` interrupts on every tap!
+
+### Real Bug #10: Upstream Linux `7.1.3` `s2idle` Suspend NULL-Pointer Crash (`imagis.c`)
+- **Symptom**: Entering `s2idle` sleep (`rtcwake -m mem -s 5` or Phosh battery auto-suspend) froze the phone hard and required a forced reboot.
+- **Debugging Methodology (`pstore` / `console-ramoops-0`)**: Because the screen turns off and USB drops before the crash, there is nowhere to print a stack trace—*unless* the kernel logs into reserved physical RAM (`ramoops` at `0x9ff00000`) that survives a warm reset! We booted with `console_suspend=N` (keeping console logging alive during suspend) and `CONFIG_PM_SLEEP_DEBUG=y`, triggered `rtcwake -m mem -s 5`, forced a reboot, and immediately read `/sys/fs/pstore/console-ramoops-0`.
+- **The Smoking Gun**:
+  ```text
+  Unable to handle kernel NULL pointer dereference at virtual address 0000000000000010
+  pc : imagis_suspend+0x1c/0x80
+  ```
+- **Root Cause Analysis**: In upstream `drivers/input/touchscreen/imagis.c`, `imagis_suspend()` retrieves the driver's private struct via `struct imagis_ts *ts = i2c_get_clientdata(client);` and immediately dereferences `ts->input_dev` (at offset `0x10`). **Yet `imagis_probe()` never called `i2c_set_clientdata(i2c, ts)`!** So `i2c_get_clientdata(client)` returned `NULL` on every suspend.
+- **The 1-Line Fix** ([`patches/imagis-fix-suspend-null-deref.patch`](../patches/imagis-fix-suspend-null-deref.patch)):
+  ```c
+  i2c_set_clientdata(i2c, ts);
+  ```
+- **Verification**: With that single line in `imagis_probe()`, `rtcwake -m mem -s 5` completed cleanly in both synchronous (`pm_async=0`) and default asynchronous (`pm_async=1`) modes: **90 ms** device suspend, RTC alarm wake (`pm8xxx_rtc_alarm`), **185 ms** device resume, and automatic Wi-Fi reconnect in ~1 s!
 
 ---
 

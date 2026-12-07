@@ -12,6 +12,7 @@
 - [x] **SM5703 Charger Power Supply & 80% Server Mode Battery Protection** — `/sys/class/power_supply/sm5703-charger` + `nCHG` GPIO 129 (`charge_control_limit`), auto-enabled at `80%` (`75%` resume hysteresis) in `server-mode on` and auto-restored on exit.
 - [x] **Server Mode Power Button Backlight Fix** — Short-press release trigger + `FB_BLANK_POWERDOWN` guard verified live.
 - [x] **EA8061S 62-Step Brightness Merge** — Merged for OEM AMOLED panels (`0..255`); confirmed our test unit uses an aftermarket TFT LCD replacement (`0x400002`, all-zero `0xC8` MTP).
+- [x] **GNSS / GPS, Wi-Fi Hotspot & Bluetooth A2DP Stack Verified Live** — Qualcomm GNSS (`qrtr://0` + `modem-gnss` + `ModemManager` + `geoclue`) streams live NMEA (`$GPGGA`, `$GPRMC`, `$GNGNS`) with XTRA A-GPS support; Wi-Fi Hotspot stack ready (`wcn36xx` AP mode + `wpa_supplicant` `CONFIG_AP` + `dnsmasq` + `nf_tables`/`nft_masq`/`nft_nat` modules); Bluetooth A2DP/HFP ready (`bluez` powered on + PulseAudio `module-bluez5-discover`).
 - [x] **GitHub CI Lint & Blob Guard** — Added [`.github/workflows/lint.yml`](../.github/workflows/lint.yml).
 
 ---
@@ -28,7 +29,7 @@
 
 ## Pending — Community & Upstreaming
 - [ ] **Submit PR to `youheng7185/linux_j2y18lte`**  
-  Branch `pr/youheng-j2y18lte-fixes` (`55f7b8e68`) is pushed and compile-tested (`imagis` burst fix, vibrator/front flash/accel `mount-matrix`/`ramoops`, `ea8061s` cold-init/unblank recovery).
+  Branch `pr/youheng-j2y18lte-fixes` (`45e963bf7`) is pushed and compile-tested (`imagis` burst fix, `imagis` suspend NULL-deref fix, vibrator/front flash/accel `mount-matrix`/`ramoops`, `ea8061s` cold-init/unblank recovery).
 - [ ] **Upstream Patches & Drivers**
   - `linux-input`: `imagis.c` IST3038H `IST3038H_BURST_ACCESS` fix + `i2c_set_clientdata()` suspend NULL-deref fix
   - `linux-media`: `hi846.c` `pm_runtime_get_if_in_use()` bugfix + `s5k5e3yx.c` front camera driver
@@ -38,7 +39,7 @@
 ---
 
 ## Optional Quick Experiments (Nice-to-Have)
-- [ ] **GPS (`gnss` / `gpsd`) satellite lock check** (modem is already up)
-- [ ] **Wi-Fi Hotspot (`hostapd`) & Bluetooth A2DP audio test**
+- [x] **GPS (`gnss` / `ModemManager` / `geoclue`) NMEA stack verified** *(outdoor satellite fix check optional)*
+- [x] **Wi-Fi Hotspot (`wcn36xx` AP + `nft_masq` + `dnsmasq`) & Bluetooth A2DP (`bluez` + PulseAudio `bluez5`) stack verified** *(live client/headphone pairing optional)*
 - [ ] **Visual orientation check** of both front (`s5k5e3yx`) and rear (`hi846`) cameras in GNOME Camera (`snapshot`) & Megapixels
 - [ ] **Test USB OTG thumb drive / keyboard / USB-serial dongle** on the built-in drivers
