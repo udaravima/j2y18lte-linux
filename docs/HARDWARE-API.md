@@ -94,6 +94,7 @@ cam -c 2 --capture=5 --file=/tmp/front-#.ppm   # Capture 5 front frames
 | **Front Selfie LED** (`KTD2692`) | `/sys/class/leds/led/brightness` | Integer `0` (off) .. `8` (max) |
 | **Vibration Motor** (`regulator-haptic`) | Input FF (`name=regulator-haptic`) | Linux Force-Feedback (`evdev` `FF_RUMBLE` / `fbcli`) |
 | **Buttons, Touchkeys & Headset Jack** | Input (`pm8941_pwrkey`, `pm8941_resin`, `GPIO Buttons`, `ABOV A96T316 Touchkeys`, `samsung-j2y18lte Headset Jack`) | Standard Linux `evdev` key/switch events |
+| **USB OTG Host (`5 V` VBUS)** | `/sys/class/extcon/extcon0/state`, `/sys/devices/platform/soc@0/78db000.usb/ci_hdrc.0/role`, `sm5703_vbus` regulator | Automatic `USB-HOST=1` + 5 V (`0.9 A`) VBUS boost on unpowered OTG adapters (USB mice, keyboards, storage) |
 
 ---
 
