@@ -41,6 +41,7 @@ Want to learn *how* we investigated this phone, wrote five Linux kernel drivers,
 - `docs/HARDWARE-API.md` — Bash & Python programming guide for the camera (`libcamerasrc`/OpenCV/PipeWire), video players, IIO sensors, battery, thermals, LEDs, haptics, and input buttons.
 - `docs/HARDWARE-MANIFEST.md` — Verified hardware inventory, GPIOs, I2C addresses, regulators, reserved memory map, and GPT layout.
 - `docs/BRINGUP-LOG.md` — Chronological bring-up notes, bugs solved, and safety rules (+ full boot `dmesg` logs).
+- `docs/ROADMAP.md` — Work tracker covering recently completed milestones, remaining hardware backlog, upstreaming checklist, and optional experiments.
 - `drivers/` — Authored mainline Linux `7.1.3` drivers (`panel-samsung-ea8061s-ams498qv01.c`, `sm5703-regulator.c`, `sm5703_fg.c`, `abov_a96t316.c`, `s5k5e3yx.c`).
 - `dts/msm8917-samsung-j2y18lte.dts` — Mainline Linux `7.1.3` Device Tree for `SM-J250Y`.
 - `patches/` — Minimal patches against `msm8916-mainline/lk2nd` and `msm89x7-mainline/linux` (including `imagis-ist3038h-burst-coord.patch` and `hi846-fix-streaming-and-4lane.patch`).

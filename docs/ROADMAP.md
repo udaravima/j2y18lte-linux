@@ -1,0 +1,45 @@
+# Samsung Galaxy J2 Pro 2018 (`j2y18lte`) — Work Tracker & Roadmap
+
+**Last updated:** 2026-12-07  
+**Current kernel branch:** [`j2y18lte-7.1.3`](https://github.com/udaravima/linux/tree/j2y18lte-7.1.3) (`ed00504c0`)
+
+---
+
+## Recently Completed
+- [x] **Unpowered USB OTG Host (`sm5703_vbus` 5 V / 0.9 A boost)** — Verified live with a passive micro-USB OTG adapter + USB optical mouse; clean return to `gadget` mode on unplug.
+- [x] **Built-in OTG Peripheral Suite** — `usb-storage`, `vfat` + `exfat`, `hid-generic` + Logitech wireless HID, USB Ethernet (`cdc_ether`, `rndis_host`), USB Audio (`snd-usb-audio`), and USB-to-Serial (`ch341`, `cp210x`, `ftdi_sio`).
+- [x] **SM5703 Charger Power Supply & 80% Server Mode Battery Protection** — `/sys/class/power_supply/sm5703-charger` + `nCHG` GPIO 129 (`charge_control_limit`), auto-enabled at `80%` (`75%` resume hysteresis) in `server-mode on` and auto-restored on exit.
+- [x] **Server Mode Power Button Backlight Fix** — Short-press release trigger + `FB_BLANK_POWERDOWN` guard verified live.
+- [x] **EA8061S 62-Step Brightness Merge** — Merged for OEM AMOLED panels (`0..255`); confirmed our test unit uses an aftermarket TFT LCD replacement (`0x400002`, all-zero `0xC8` MTP).
+- [x] **GitHub CI Lint & Blob Guard** — Added [`.github/workflows/lint.yml`](../.github/workflows/lint.yml).
+
+---
+
+## Pending — Hardware & OS Backlog
+- [ ] **`s2idle` Suspend / Resume** *(High — power efficiency)*  
+  Currently hangs on resume; worked around by disabling auto-suspend in Phosh and inhibiting sleep in Server Mode.
+- [ ] **Live SIM Card Telephony Verification** *(High — phone readiness)*  
+  Insert SIM and test voice calls (`calls` + `q6voiced` + earpiece), SMS (`chatty`), LTE mobile data (`wwan0` + `ModemManager`), and 3.5 mm wired headset mic/jack switching.
+- [ ] **Rear Camera 8 MP 4-Lane + ZC535 Autofocus (`0x0c`) + `libcamera` Tuning** *(Medium)*  
+  Both rear (`hi846`) and front (`s5k5e3yx`) stream cleanly in 2-lane mode; remaining work is 4-lane full-res `hi846` mode, ZC535 VCM autofocus driver/wiring, and `hi846.yaml` / `s5k5e3yx.yaml` color tuning.
+- [ ] **Aftermarket TFT LCD Brightness Dimming** *(Paused / Low)*  
+  OEM AMOLED dimming is done. Our test unit's third-party TFT LCD bridge ignores OLED AID and 8-bit DCS `0x51`; `12-bit 0x51` and varying `0xCA` gamma remain untested if ever revisited.
+
+---
+
+## Pending — Community & Upstreaming
+- [ ] **Submit PR to `youheng7185/linux_j2y18lte`**  
+  Branch `pr/youheng-j2y18lte-fixes` (`55f7b8e68`) is pushed and compile-tested (`imagis` burst fix, vibrator/front flash/accel `mount-matrix`/`ramoops`, `ea8061s` cold-init/unblank recovery).
+- [ ] **Upstream Patches & Drivers**
+  - `linux-input`: `imagis.c` IST3038H `IST3038H_BURST_ACCESS` fix
+  - `linux-media`: `hi846.c` `pm_runtime_get_if_in_use()` bugfix + `s5k5e3yx.c` front camera driver
+  - `msm89x7-mainline/linux`: `msm8917-samsung-j2y18lte.dts`, `ea8061s`, `abov_a96t316`, `sm5703`
+  - `postmarketOS/pmaports`: `device-samsung-j2y18lte` packaging
+
+---
+
+## Optional Quick Experiments (Nice-to-Have)
+- [ ] **GPS (`gnss` / `gpsd`) satellite lock check** (modem is already up)
+- [ ] **Wi-Fi Hotspot (`hostapd`) & Bluetooth A2DP audio test**
+- [ ] **Visual orientation check** of both front (`s5k5e3yx`) and rear (`hi846`) cameras in GNOME Camera (`snapshot`) & Megapixels
+- [ ] **Test USB OTG thumb drive / keyboard / USB-serial dongle** on the built-in drivers
